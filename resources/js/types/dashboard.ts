@@ -26,7 +26,6 @@ export type DashboardPropertySummary = {
     property_id: number;
     property_name: string;
     total_units: number;
-    report_id: number | null;
     report_state: PropertyReportState;
     status_label: string;
     occupied_units: number | null;

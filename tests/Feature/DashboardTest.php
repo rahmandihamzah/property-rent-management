@@ -323,14 +323,14 @@ test('property summaries return all three properties in id order with masked dra
     $margonda = Property::factory()->create(['name' => 'Kos Margonda', 'total_units' => 36]);
     $bsd = Property::factory()->create(['name' => 'Apartemen BSD', 'total_units' => 16]);
 
-    $griyaReport = MonthlyReport::factory()->for($griya)->finalized()->create([
+    MonthlyReport::factory()->for($griya)->finalized()->create([
         'period_month' => 12,
         'period_year' => 2026,
         'occupied_units' => 18,
         'rent_received' => 32_500_000,
         'arrears' => 2_000_000,
     ]);
-    $margondaDraft = MonthlyReport::factory()->for($margonda)->draft()->create([
+    MonthlyReport::factory()->for($margonda)->draft()->create([
         'period_month' => 12,
         'period_year' => 2026,
         'occupied_units' => 30,
@@ -348,7 +348,6 @@ test('property summaries return all three properties in id order with masked dra
                 'property_id' => $griya->id,
                 'property_name' => 'Griya Bintaro',
                 'total_units' => 20,
-                'report_id' => $griyaReport->id,
                 'report_state' => 'final',
                 'status_label' => 'Final',
                 'occupied_units' => 18,
@@ -360,7 +359,6 @@ test('property summaries return all three properties in id order with masked dra
                 'property_id' => $margonda->id,
                 'property_name' => 'Kos Margonda',
                 'total_units' => 36,
-                'report_id' => $margondaDraft->id,
                 'report_state' => 'draft',
                 'status_label' => 'Masih Draft',
                 'occupied_units' => null,
@@ -372,7 +370,6 @@ test('property summaries return all three properties in id order with masked dra
                 'property_id' => $bsd->id,
                 'property_name' => 'Apartemen BSD',
                 'total_units' => 16,
-                'report_id' => null,
                 'report_state' => 'missing',
                 'status_label' => 'Belum Dilaporkan',
                 'occupied_units' => null,
@@ -408,7 +405,7 @@ test('property summaries show all three properties with null metrics when period
             ->where('property_summaries.2.report_state', 'missing')
         );
 
-    $draftReport = MonthlyReport::factory()->for($griya)->draft()->create([
+    MonthlyReport::factory()->for($griya)->draft()->create([
         'period_month' => 1,
         'period_year' => 2027,
         'occupied_units' => 15,
@@ -422,7 +419,6 @@ test('property summaries show all three properties with null metrics when period
         ->assertInertia(fn (Assert $page) => $page
             ->component('dashboard')
             ->has('property_summaries', 3)
-            ->where('property_summaries.0.report_id', $draftReport->id)
             ->where('property_summaries.0.report_state', 'draft')
             ->where('property_summaries.0.status_label', 'Masih Draft')
             ->where('property_summaries.0.occupied_units', null)
@@ -485,7 +481,6 @@ test('property summaries update when a report transitions between draft and fina
     $margonda = Property::factory()->create(['name' => 'Kos Margonda', 'total_units' => 36]);
     $bsd = Property::factory()->create(['name' => 'Apartemen BSD', 'total_units' => 16]);
 
-    // Prior period final report should not leak into December 2026.
     MonthlyReport::factory()->for($bsd)->finalized()->create([
         'period_month' => 11,
         'period_year' => 2026,

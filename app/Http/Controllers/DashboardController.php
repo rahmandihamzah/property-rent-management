@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ReportStatus;
 use App\Models\MonthlyReport;
 use App\Models\Property;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class DashboardController extends Controller
 
         $periodReportsByProperty = MonthlyReport::query()
             ->forPeriod($selectedMonth, $selectedYear)
-            ->get()
+            ->get(['property_id', 'status', 'occupied_units', 'rent_received', 'arrears'])
             ->keyBy('property_id');
 
         $totalProperties = $properties->count();
@@ -64,8 +65,8 @@ class DashboardController extends Controller
         $finalTotalUnits = $hasFinalReports
             ? (int) $finalReports->sum(fn (MonthlyReport $report): int => (int) ($propertiesById->get($report->property_id)?->total_units ?? 0))
             : 0;
-        $occupancyRate = ($hasFinalReports && $finalTotalUnits > 0)
-            ? round(($finalOccupiedUnits / $finalTotalUnits) * 100, 1)
+        $occupancyRate = $hasFinalReports
+            ? $this->calculateOccupancyRate($finalOccupiedUnits, $finalTotalUnits)
             : null;
 
         $totalDraftCount = MonthlyReport::query()->draft()->count();
@@ -84,25 +85,23 @@ class DashboardController extends Controller
                         'property_id' => $property->id,
                         'property_name' => $property->name,
                         'total_units' => $property->total_units,
-                        'report_id' => $report->id,
-                        'report_state' => 'final',
-                        'status_label' => 'Final',
+                        'report_state' => ReportStatus::Final->value,
+                        'status_label' => ReportStatus::Final->label(),
                         'occupied_units' => $report->occupied_units,
-                        'occupancy_rate' => $property->total_units > 0
-                            ? round(($report->occupied_units / $property->total_units) * 100, 1)
-                            : null,
+                        'occupancy_rate' => $this->calculateOccupancyRate($report->occupied_units, $property->total_units),
                         'rent_received' => $report->rent_received,
                         'arrears' => $report->arrears,
                     ];
                 }
 
+                $isDraft = $report !== null && $report->isDraft();
+
                 return [
                     'property_id' => $property->id,
                     'property_name' => $property->name,
                     'total_units' => $property->total_units,
-                    'report_id' => $report?->id,
-                    'report_state' => $report !== null ? 'draft' : 'missing',
-                    'status_label' => $report !== null ? 'Masih Draft' : 'Belum Dilaporkan',
+                    'report_state' => $isDraft ? ReportStatus::Draft->value : 'missing',
+                    'status_label' => $isDraft ? 'Masih Draft' : 'Belum Dilaporkan',
                     'occupied_units' => null,
                     'occupancy_rate' => null,
                     'rent_received' => null,
@@ -157,6 +156,16 @@ class DashboardController extends Controller
         }
 
         return [$currentMonth, $currentYear, false];
+    }
+
+    /**
+     * Calculate rounded occupancy percentage from occupied and total units.
+     */
+    private function calculateOccupancyRate(int $occupiedUnits, int $totalUnits): ?float
+    {
+        return $totalUnits > 0
+            ? round(($occupiedUnits / $totalUnits) * 100, 1)
+            : null;
     }
 
     /**

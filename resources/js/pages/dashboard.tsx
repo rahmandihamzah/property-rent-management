@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { ReportStatusBadge } from '@/components/reports/report-status-badge';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -126,38 +127,52 @@ function PropertyStatusBadge({
     state: PropertyReportState;
     label: string;
 }) {
-    const styles: Record<PropertyReportState, { pill: string; dot: string }> = {
-        final: {
-            pill: 'bg-[var(--success-tint)] text-[var(--success-fg)]',
-            dot: 'bg-[var(--success)]',
-        },
-        draft: {
-            pill: 'bg-[var(--warning-tint)] text-[var(--warning-fg)]',
-            dot: 'bg-[var(--warning)]',
-        },
-        missing: {
-            pill: 'bg-[var(--surface-3)] text-muted-foreground',
-            dot: 'bg-[var(--subtle-foreground)]',
-        },
-    };
+    if (state !== 'missing') {
+        return <ReportStatusBadge status={state} label={label} />;
+    }
 
     return (
-        <span
-            className={cn(
-                'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold whitespace-nowrap',
-                styles[state].pill,
-            )}
-        >
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--surface-3)] px-2.5 py-1 text-[11px] leading-[13px] font-semibold whitespace-nowrap text-muted-foreground">
             <span
-                className={cn(
-                    'size-1.5 shrink-0 rounded-full',
-                    styles[state].dot,
-                )}
+                className="size-1.5 shrink-0 rounded-full bg-[var(--subtle-foreground)]"
                 aria-hidden="true"
             />
             {label}
         </span>
     );
+}
+
+const COMPLETENESS_ITEM_CONFIG: Record<
+    PropertyReportState,
+    { icon: LucideIcon; iconClassName: string; labelClassName: string }
+> = {
+    final: {
+        icon: CheckCircle2,
+        iconClassName: 'text-[var(--success-fg)]',
+        labelClassName: 'text-[var(--success-fg)]',
+    },
+    draft: {
+        icon: Clock,
+        iconClassName: 'text-[var(--warning-fg)]',
+        labelClassName: 'text-[var(--warning-fg)]',
+    },
+    missing: {
+        icon: CircleDashed,
+        iconClassName: 'text-[var(--subtle-foreground)]',
+        labelClassName: 'text-muted-foreground',
+    },
+};
+
+function calculateBarWidth(
+    isFinal: boolean,
+    amount: number,
+    maxAmount: number,
+): number {
+    if (!isFinal || amount <= 0 || maxAmount <= 0) {
+        return 0;
+    }
+
+    return Math.max(2, (amount / maxAmount) * 100);
 }
 
 function PropertySummaryTable({
@@ -251,88 +266,104 @@ function PropertySummaryTable({
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
-                        {items.map((item) => {
-                            const isFinal = item.report_state === 'final';
-
-                            return (
-                                <tr
-                                    key={item.property_id}
-                                    data-test={`property-summary-row-${item.property_id}`}
-                                    className="h-[58px]"
+                        {items.length === 0 ? (
+                            <tr>
+                                <td
+                                    colSpan={6}
+                                    className="px-[22px] py-8 text-center text-[13px] text-muted-foreground"
                                 >
-                                    <td className="px-[22px] py-2.5">
-                                        <div className="flex flex-col gap-0.5">
-                                            <span className="text-sm leading-5 font-semibold text-foreground">
-                                                {item.property_name}
-                                            </span>
-                                            <span className="text-xs leading-4 text-[var(--subtle-foreground)]">
-                                                Kapasitas {item.total_units}{' '}
-                                                Unit
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td className="px-3 py-2.5">
-                                        <PropertyStatusBadge
-                                            state={item.report_state}
-                                            label={item.status_label}
-                                        />
-                                    </td>
-                                    <td
-                                        className={cn(
-                                            'px-3 py-2.5 text-right text-[13px] font-medium whitespace-nowrap tabular-nums',
-                                            isFinal &&
-                                                item.occupied_units !== null
-                                                ? 'text-secondary-foreground'
-                                                : 'text-[var(--subtle-foreground)]',
-                                        )}
+                                    Belum ada data Properti aktif.
+                                </td>
+                            </tr>
+                        ) : (
+                            items.map((item) => {
+                                const isFinal = item.report_state === 'final';
+
+                                return (
+                                    <tr
+                                        key={item.property_id}
+                                        data-test={`property-summary-row-${item.property_id}`}
+                                        className="h-[58px]"
                                     >
-                                        {isFinal && item.occupied_units !== null
-                                            ? `${item.occupied_units} / ${item.total_units} Unit`
-                                            : '—'}
-                                    </td>
-                                    <td
-                                        className={cn(
-                                            'px-3 py-2.5 text-right text-[13px] font-semibold whitespace-nowrap tabular-nums',
-                                            isFinal &&
-                                                item.occupancy_rate !== null
-                                                ? 'text-[var(--accent-cyan-light)]'
-                                                : 'text-[var(--subtle-foreground)]',
-                                        )}
-                                    >
-                                        {isFinal && item.occupancy_rate !== null
-                                            ? formatPercent(item.occupancy_rate)
-                                            : '—'}
-                                    </td>
-                                    <td
-                                        className={cn(
-                                            'px-3 py-2.5 text-right text-[13px] font-semibold whitespace-nowrap tabular-nums',
-                                            isFinal &&
-                                                item.rent_received !== null
-                                                ? 'text-foreground'
-                                                : 'text-[var(--subtle-foreground)]',
-                                        )}
-                                    >
-                                        {isFinal && item.rent_received !== null
-                                            ? formatIdr(item.rent_received)
-                                            : '—'}
-                                    </td>
-                                    <td
-                                        className={cn(
-                                            'px-[22px] py-2.5 text-right text-[13px] font-semibold whitespace-nowrap tabular-nums',
-                                            isFinal && item.arrears !== null
-                                                ? item.arrears > 0
-                                                    ? 'text-[var(--danger-fg)]'
-                                                    : 'text-[var(--success-fg)]'
-                                                : 'text-[var(--subtle-foreground)]',
-                                        )}
-                                    >
-                                        {isFinal && item.arrears !== null
-                                            ? formatIdr(item.arrears)
-                                            : '—'}
-                                    </td>
-                                </tr>
-                            );
-                        })}
+                                        <td className="px-[22px] py-2.5">
+                                            <div className="flex flex-col gap-0.5">
+                                                <span className="text-sm leading-5 font-semibold text-foreground">
+                                                    {item.property_name}
+                                                </span>
+                                                <span className="text-xs leading-4 text-[var(--subtle-foreground)]">
+                                                    Kapasitas {item.total_units}{' '}
+                                                    Unit
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td className="px-3 py-2.5">
+                                            <PropertyStatusBadge
+                                                state={item.report_state}
+                                                label={item.status_label}
+                                            />
+                                        </td>
+                                        <td
+                                            className={cn(
+                                                'px-3 py-2.5 text-right text-[13px] font-medium whitespace-nowrap tabular-nums',
+                                                isFinal &&
+                                                    item.occupied_units !== null
+                                                    ? 'text-secondary-foreground'
+                                                    : 'text-[var(--subtle-foreground)]',
+                                            )}
+                                        >
+                                            {isFinal &&
+                                            item.occupied_units !== null
+                                                ? `${item.occupied_units} / ${item.total_units} Unit`
+                                                : '—'}
+                                        </td>
+                                        <td
+                                            className={cn(
+                                                'px-3 py-2.5 text-right text-[13px] font-semibold whitespace-nowrap tabular-nums',
+                                                isFinal &&
+                                                    item.occupancy_rate !== null
+                                                    ? 'text-[var(--accent-cyan-light)]'
+                                                    : 'text-[var(--subtle-foreground)]',
+                                            )}
+                                        >
+                                            {isFinal &&
+                                            item.occupancy_rate !== null
+                                                ? formatPercent(
+                                                      item.occupancy_rate,
+                                                  )
+                                                : '—'}
+                                        </td>
+                                        <td
+                                            className={cn(
+                                                'px-3 py-2.5 text-right text-[13px] font-semibold whitespace-nowrap tabular-nums',
+                                                isFinal &&
+                                                    item.rent_received !== null
+                                                    ? 'text-foreground'
+                                                    : 'text-[var(--subtle-foreground)]',
+                                            )}
+                                        >
+                                            {isFinal &&
+                                            item.rent_received !== null
+                                                ? formatIdr(item.rent_received)
+                                                : '—'}
+                                        </td>
+                                        <td
+                                            className={cn(
+                                                'px-[22px] py-2.5 text-right text-[13px] font-semibold whitespace-nowrap tabular-nums',
+                                                isFinal && item.arrears !== null
+                                                    ? item.arrears > 0
+                                                        ? 'text-[var(--danger-fg)]'
+                                                        : 'text-[var(--success-fg)]'
+                                                    : 'text-[var(--subtle-foreground)]',
+                                            )}
+                                        >
+                                            {isFinal && item.arrears !== null
+                                                ? formatIdr(item.arrears)
+                                                : '—'}
+                                        </td>
+                                    </tr>
+                                );
+                            })
+                        )}
                     </tbody>
                 </table>
             </div>
@@ -394,20 +425,16 @@ function RentArrearsComparisonCard({
                     const isFinal = item.report_state === 'final';
                     const rentAmount = item.rent_received ?? 0;
                     const arrearsAmount = item.arrears ?? 0;
-                    const rentWidth =
-                        isFinal && rentAmount > 0 && maxFinancialAmount > 0
-                            ? Math.max(
-                                  2,
-                                  (rentAmount / maxFinancialAmount) * 100,
-                              )
-                            : 0;
-                    const arrearsWidth =
-                        isFinal && arrearsAmount > 0 && maxFinancialAmount > 0
-                            ? Math.max(
-                                  2,
-                                  (arrearsAmount / maxFinancialAmount) * 100,
-                              )
-                            : 0;
+                    const rentWidth = calculateBarWidth(
+                        isFinal,
+                        rentAmount,
+                        maxFinancialAmount,
+                    );
+                    const arrearsWidth = calculateBarWidth(
+                        isFinal,
+                        arrearsAmount,
+                        maxFinancialAmount,
+                    );
 
                     return (
                         <div
@@ -482,12 +509,12 @@ function PeriodCompletenessCard({
 
     const description =
         draftCount === 0 && missingCount === 0
-            ? 'Seluruh laporan pada periode ini sudah berstatus Final.'
+            ? 'Seluruh Laporan pada periode ini sudah berstatus Final.'
             : draftCount > 0 && missingCount > 0
-              ? `${draftCount} laporan masih Draft dan ${missingCount} properti belum dilaporkan.`
+              ? `${draftCount} Laporan masih Draft dan ${missingCount} Properti belum dilaporkan.`
               : draftCount > 0
-                ? `${draftCount} laporan masih berstatus Draft dan perlu difinalisasi.`
-                : `${missingCount} properti belum dilaporkan pada periode ini.`;
+                ? `${draftCount} Laporan masih berstatus Draft dan perlu difinalisasi.`
+                : `${missingCount} Properti belum dilaporkan pada periode ini.`;
 
     const radius = 36;
     const circumference = 2 * Math.PI * radius;
@@ -552,13 +579,12 @@ function PeriodCompletenessCard({
 
             <ul className="flex flex-col gap-2.5">
                 {items.map((item) => {
-                    const isFinal = item.report_state === 'final';
-                    const isDraft = item.report_state === 'draft';
-                    const Icon = isFinal
-                        ? CheckCircle2
-                        : isDraft
-                          ? Clock
-                          : CircleDashed;
+                    const config = COMPLETENESS_ITEM_CONFIG[item.report_state];
+                    const Icon = config.icon;
+                    const statusText =
+                        item.report_state === 'final'
+                            ? 'Final · Terkunci'
+                            : item.status_label;
 
                     return (
                         <li
@@ -569,11 +595,7 @@ function PeriodCompletenessCard({
                                 <Icon
                                     className={cn(
                                         'size-[15px] shrink-0',
-                                        isFinal
-                                            ? 'text-[var(--success-fg)]'
-                                            : isDraft
-                                              ? 'text-[var(--warning-fg)]'
-                                              : 'text-[var(--subtle-foreground)]',
+                                        config.iconClassName,
                                     )}
                                     aria-hidden="true"
                                 />
@@ -584,18 +606,10 @@ function PeriodCompletenessCard({
                             <span
                                 className={cn(
                                     'text-[11px] font-semibold whitespace-nowrap',
-                                    isFinal
-                                        ? 'text-[var(--success-fg)]'
-                                        : isDraft
-                                          ? 'text-[var(--warning-fg)]'
-                                          : 'text-muted-foreground',
+                                    config.labelClassName,
                                 )}
                             >
-                                {isFinal
-                                    ? 'Final · Terkunci'
-                                    : isDraft
-                                      ? 'Masih Draft'
-                                      : 'Belum Dilaporkan'}
+                                {statusText}
                             </span>
                         </li>
                     );
