@@ -556,8 +556,7 @@ export default function ReportsIndex({
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3.5">
                         <p className="text-xs text-[var(--subtle-foreground)]">
                             Menampilkan {reports.data.length} dari{' '}
-                            {reports.total} Laporan Bulanan · Tidak ada fitur
-                            ekspor Excel/PDF pada Fase Awal
+                            {reports.total} Laporan Bulanan
                         </p>
 
                         <div className="flex items-center gap-1">
