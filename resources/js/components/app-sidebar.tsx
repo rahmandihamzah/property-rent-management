@@ -1,5 +1,6 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { FileText, LayoutGrid, LogOut, Settings } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import {
     Sidebar,
@@ -21,18 +22,66 @@ import { dashboard, logout } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
 import type { Auth } from '@/types';
 
-type PageProps = {
-    auth: Auth;
+type SidebarItemProps = {
+    label: string;
+    icon: LucideIcon;
+    isActive: boolean;
+    href: ReturnType<typeof dashboard>;
+    onNavigate: () => void;
 };
 
+function SidebarNavItem({
+    label,
+    icon: Icon,
+    isActive,
+    href,
+    onNavigate,
+}: SidebarItemProps) {
+    return (
+        <SidebarMenuItem>
+            <SidebarMenuButton
+                asChild
+                isActive={isActive}
+                tooltip={label}
+                className={cn(
+                    'relative h-10 gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors',
+                    isActive
+                        ? 'bg-[var(--primary-tint)] text-foreground hover:bg-[var(--primary-tint)] hover:text-foreground'
+                        : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                )}
+            >
+                <Link href={href} prefetch onClick={onNavigate}>
+                    {isActive && (
+                        <span
+                            aria-hidden="true"
+                            className="h-5 w-[3px] shrink-0 rounded-full bg-primary group-data-[collapsible=icon]:hidden"
+                        />
+                    )}
+                    <Icon
+                        className={cn(
+                            'size-[18px] shrink-0',
+                            isActive
+                                ? 'text-[var(--primary-light)]'
+                                : 'text-[var(--subtle-foreground)]',
+                        )}
+                    />
+                    <span>{label}</span>
+                </Link>
+            </SidebarMenuButton>
+        </SidebarMenuItem>
+    );
+}
+
 export function AppSidebar() {
-    const { auth } = usePage<PageProps>().props;
-    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+    const { auth } = usePage<{ auth: Auth }>().props;
+    const { isCurrentUrl } = useCurrentUrl();
     const getInitials = useInitials();
     const cleanup = useMobileNavigation();
 
-    const isDashboardActive = isCurrentUrl(dashboard());
-    const isSettingsActive = isCurrentOrParentUrl('/settings');
+    const handleLogout = () => {
+        cleanup();
+        router.flushAll();
+    };
 
     return (
         <Sidebar
@@ -57,41 +106,13 @@ export function AppSidebar() {
                     </SidebarGroupLabel>
                     <SidebarGroupContent>
                         <SidebarMenu className="gap-1">
-                            <SidebarMenuItem>
-                                <SidebarMenuButton
-                                    asChild
-                                    isActive={isDashboardActive}
-                                    tooltip="Dashboard"
-                                    className={cn(
-                                        'relative h-10 gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors',
-                                        isDashboardActive
-                                            ? 'bg-[var(--primary-tint)] text-foreground hover:bg-[var(--primary-tint)] hover:text-foreground'
-                                            : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
-                                    )}
-                                >
-                                    <Link
-                                        href={dashboard()}
-                                        prefetch
-                                        onClick={cleanup}
-                                    >
-                                        {isDashboardActive && (
-                                            <span
-                                                aria-hidden="true"
-                                                className="h-5 w-[3px] shrink-0 rounded-full bg-primary group-data-[collapsible=icon]:hidden"
-                                            />
-                                        )}
-                                        <LayoutGrid
-                                            className={cn(
-                                                'size-[18px] shrink-0',
-                                                isDashboardActive
-                                                    ? 'text-[var(--primary-light)]'
-                                                    : 'text-[var(--subtle-foreground)]',
-                                            )}
-                                        />
-                                        <span>Dashboard</span>
-                                    </Link>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
+                            <SidebarNavItem
+                                label="Dashboard"
+                                icon={LayoutGrid}
+                                isActive={isCurrentUrl(dashboard())}
+                                href={dashboard()}
+                                onNavigate={cleanup}
+                            />
 
                             <SidebarMenuItem>
                                 <SidebarMenuButton
@@ -114,41 +135,13 @@ export function AppSidebar() {
                     </SidebarGroupLabel>
                     <SidebarGroupContent>
                         <SidebarMenu className="gap-1">
-                            <SidebarMenuItem>
-                                <SidebarMenuButton
-                                    asChild
-                                    isActive={isSettingsActive}
-                                    tooltip="Pengaturan Profil"
-                                    className={cn(
-                                        'relative h-10 gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors',
-                                        isSettingsActive
-                                            ? 'bg-[var(--primary-tint)] text-foreground hover:bg-[var(--primary-tint)] hover:text-foreground'
-                                            : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
-                                    )}
-                                >
-                                    <Link
-                                        href={editProfile()}
-                                        prefetch
-                                        onClick={cleanup}
-                                    >
-                                        {isSettingsActive && (
-                                            <span
-                                                aria-hidden="true"
-                                                className="h-5 w-[3px] shrink-0 rounded-full bg-primary group-data-[collapsible=icon]:hidden"
-                                            />
-                                        )}
-                                        <Settings
-                                            className={cn(
-                                                'size-[18px] shrink-0',
-                                                isSettingsActive
-                                                    ? 'text-[var(--primary-light)]'
-                                                    : 'text-[var(--subtle-foreground)]',
-                                            )}
-                                        />
-                                        <span>Pengaturan Profil</span>
-                                    </Link>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
+                            <SidebarNavItem
+                                label="Pengaturan Profil"
+                                icon={Settings}
+                                isActive={isCurrentUrl(editProfile())}
+                                href={editProfile()}
+                                onNavigate={cleanup}
+                            />
                         </SidebarMenu>
                     </SidebarGroupContent>
                 </SidebarGroup>
@@ -156,7 +149,7 @@ export function AppSidebar() {
 
             <SidebarFooter className="border-t border-sidebar-border p-3.5 group-data-[collapsible=icon]:p-2">
                 <div className="flex items-center gap-2.5 group-data-[collapsible=icon]:justify-center">
-                    <div className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#7C3AED] to-[#06B6D4] text-xs font-bold text-white">
+                    <div className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary to-[var(--accent-cyan)] text-xs font-bold text-white">
                         {getInitials(auth.user.name)}
                     </div>
                     <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
@@ -172,7 +165,7 @@ export function AppSidebar() {
                         method="post"
                         as="button"
                         type="button"
-                        onClick={cleanup}
+                        onClick={handleLogout}
                         aria-label="Keluar"
                         title="Keluar"
                         data-test="logout-button"

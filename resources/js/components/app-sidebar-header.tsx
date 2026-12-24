@@ -100,7 +100,7 @@ export function AppSidebarHeader({
                     prefetch
                     aria-label="Pengaturan Profil"
                     title={auth.user.name}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#7C3AED] to-[#06B6D4] text-[11px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary to-[var(--accent-cyan)] text-[11px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     {getInitials(auth.user.name)}
                 </Link>

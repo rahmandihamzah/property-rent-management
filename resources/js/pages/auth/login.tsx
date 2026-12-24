@@ -12,7 +12,6 @@ import { store } from '@/routes/login';
 
 type Props = {
     status?: string;
-    canResetPassword: boolean;
 };
 
 const HIGHLIGHTS = [
@@ -28,7 +27,7 @@ const HIGHLIGHTS = [
     },
     {
         value: '≤ 2 Jam/Bln',
-        label: 'Target Rekap',
+        label: 'Target Pelaporan',
         sub: 'Turun dari ±16 jam manual',
     },
     {

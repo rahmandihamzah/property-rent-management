@@ -15,8 +15,18 @@ export default function AppSidebarLayout({
                 variant="sidebar"
                 className="relative min-w-0 overflow-x-clip bg-background"
             >
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-36 left-1/3 h-[420px] w-[720px] -translate-x-1/2 rounded-full"
+                    style={{
+                        background:
+                            'radial-gradient(ellipse at center, rgba(124, 58, 237, 0.086) 0%, rgba(0, 0, 0, 0) 70%)',
+                    }}
+                />
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                {children}
+                <div className="relative z-10 flex flex-1 flex-col">
+                    {children}
+                </div>
             </AppContent>
         </AppShell>
     );

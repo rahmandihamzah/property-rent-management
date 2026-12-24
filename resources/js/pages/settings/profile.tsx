@@ -15,8 +15,8 @@ import { cn } from '@/lib/utils';
 import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 
-type PageProps = {
-    auth: Auth;
+type Props = {
+    passwordRules?: string;
 };
 
 const APPEARANCE_OPTIONS: {
@@ -45,8 +45,8 @@ const APPEARANCE_OPTIONS: {
     },
 ];
 
-export default function Profile() {
-    const { auth } = usePage<PageProps>().props;
+export default function Profile({ passwordRules }: Props) {
+    const { auth } = usePage<{ auth: Auth }>().props;
     const { appearance, updateAppearance } = useAppearance();
     const getInitials = useInitials();
 
@@ -96,7 +96,7 @@ export default function Profile() {
                                 {({ processing, errors }) => (
                                     <>
                                         <div className="flex items-center gap-4">
-                                            <div className="flex size-[58px] shrink-0 items-center justify-center rounded-[14px] bg-linear-to-br from-[#7C3AED] to-[#06B6D4] text-xl font-bold text-white">
+                                            <div className="flex size-[58px] shrink-0 items-center justify-center rounded-[14px] bg-linear-to-br from-primary to-[var(--accent-cyan)] text-xl font-bold text-white">
                                                 {getInitials(auth.user.name)}
                                             </div>
                                             <div className="flex flex-col gap-1">
@@ -253,6 +253,9 @@ export default function Profile() {
                                                     name="password"
                                                     autoComplete="new-password"
                                                     placeholder="Minimal 8 karakter"
+                                                    passwordrules={
+                                                        passwordRules
+                                                    }
                                                     className="h-[38px] rounded-lg border-border bg-[var(--surface-2)] px-3 text-[13px] text-foreground placeholder:text-[var(--subtle-foreground)]"
                                                 />
                                                 <InputError
@@ -272,6 +275,9 @@ export default function Profile() {
                                                     name="password_confirmation"
                                                     autoComplete="new-password"
                                                     placeholder="Ulangi password baru"
+                                                    passwordrules={
+                                                        passwordRules
+                                                    }
                                                     className="h-[38px] rounded-lg border-border bg-[var(--surface-2)] px-3 text-[13px] text-foreground placeholder:text-[var(--subtle-foreground)]"
                                                 />
                                                 <InputError

@@ -18,7 +18,7 @@ export default function AppLogo({
         <div className={cn('flex items-center gap-3', className)}>
             <div
                 className={cn(
-                    'relative flex shrink-0 items-center justify-center bg-[#7C3AED] text-white',
+                    'relative flex shrink-0 items-center justify-center bg-primary text-primary-foreground',
                     isLarge ? 'size-10 rounded-[10px]' : 'size-8 rounded-lg',
                 )}
             >
@@ -28,7 +28,7 @@ export default function AppLogo({
                 <span
                     aria-hidden="true"
                     className={cn(
-                        'absolute size-[5px] rounded-full bg-[#06B6D4]',
+                        'absolute size-[5px] rounded-full bg-[var(--accent-cyan)]',
                         isLarge ? 'top-[5px] right-[5px]' : 'top-1 right-1',
                     )}
                 />

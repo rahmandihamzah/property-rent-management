@@ -34,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureGates(): void
     {
-        Gate::define('manage-reports', fn (User $user): bool => $user->isPropertyAdmin());
+        Gate::define('manage-reports', fn (User $user): bool => $user->role->canManageReports());
     }
 
     /**
