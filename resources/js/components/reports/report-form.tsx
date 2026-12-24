@@ -180,31 +180,40 @@ export function ReportForm({
     const handleFieldChange = (field: FormFieldKey, value: string) => {
         setData(field, value);
 
-        if (clientErrors[field]) {
-            setClientErrors((prev) => {
-                const next = { ...prev };
-                delete next[field];
-
-                return next;
-            });
-        }
-
-        if (errors[field]) {
-            clearErrors(field);
-        }
+        const fieldsToClear: FormFieldKey[] = [field];
 
         if (
             field === 'property_id' ||
             field === 'period_month' ||
             field === 'period_year'
         ) {
-            setClientErrors((prev) => {
-                const next = { ...prev };
-                delete next.period_month;
+            if (!fieldsToClear.includes('period_month')) {
+                fieldsToClear.push('period_month');
+            }
+        }
 
-                return next;
-            });
-            clearErrors('period_month');
+        if (field === 'property_id') {
+            fieldsToClear.push('occupied_units');
+        }
+
+        setClientErrors((prev) => {
+            const next = { ...prev };
+            let changed = false;
+
+            for (const key of fieldsToClear) {
+                if (key in next) {
+                    delete next[key];
+                    changed = true;
+                }
+            }
+
+            return changed ? next : prev;
+        });
+
+        for (const key of fieldsToClear) {
+            if (errors[key]) {
+                clearErrors(key);
+            }
         }
     };
 
@@ -697,7 +706,7 @@ export function ReportForm({
                     </div>
                     <div className="flex items-center justify-between gap-3 py-2.5">
                         <span className="text-xs text-muted-foreground">
-                            Status Awal
+                            {mode === 'edit' ? 'Status' : 'Status Awal'}
                         </span>
                         <span className="font-semibold text-[var(--warning-fg)]">
                             Draft

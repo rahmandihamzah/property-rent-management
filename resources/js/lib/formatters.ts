@@ -102,18 +102,6 @@ export function formatWibDateTime(iso: string | null): string | null {
     return `${formatted.replace('.', ':')} WIB`;
 }
 
-export function formatThousandsInput(raw: string): string {
-    if (raw === '') {
-        return '';
-    }
-
-    if (!/^\d+$/.test(raw)) {
-        return raw;
-    }
-
-    return idrNumberFormatter.format(Number(raw));
-}
-
 export function parseStrictNonNegativeInt(raw: string): number | null {
     const trimmed = raw.trim();
 
@@ -128,15 +116,4 @@ export function parseStrictNonNegativeInt(raw: string): number | null {
     }
 
     return value;
-}
-
-export function sanitizeRupiahInput(input: string): string {
-    const stripped = input.replace(/^Rp\s*/i, '').trim();
-
-    // Preserve decimal/sign characters so client & server validation explicitly reject them
-    if (/[.,-]/.test(stripped)) {
-        return stripped;
-    }
-
-    return stripped.replace(/\s+/g, '');
 }

@@ -7,6 +7,10 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 
+beforeEach(function () {
+    $this->travelTo(CarbonImmutable::create(2026, 12, 24, 14, 0, 0));
+});
+
 test('guests are redirected to login for all monthly report routes', function () {
     $report = MonthlyReport::factory()->create();
 
@@ -21,7 +25,7 @@ test('guests are redirected to login for all monthly report routes', function ()
 
 test('both roles can view monthly reports index ordered by latest period with accurate counts', function () {
     $admin = User::factory()->propertyAdmin()->create(['name' => 'Rina Wijaya']);
-    $manager = User::factory()->operationsManager()->create(['name' => 'Budi Santoso']);
+    $manager = User::factory()->operationsManager()->create();
 
     $griya = Property::factory()->create(['name' => 'Griya Bintaro', 'total_units' => 20]);
     $kos = Property::factory()->create(['name' => 'Kos Margonda', 'total_units' => 36]);
@@ -45,7 +49,6 @@ test('both roles can view monthly reports index ordered by latest period with ac
             ->where('reports.data.2.can_delete', false)
             ->where('summary.total_count', 3)
             ->where('summary.total_draft_count', 2)
-            ->where('summary.filtered_total_count', 3)
             ->where('summary.draft_count', 2)
             ->where('summary.final_count', 1)
         );
@@ -88,7 +91,6 @@ test('monthly reports index filters by property, period, and status', function (
             ->where('reports.data.0.id', $griyaDecDraft->id)
             ->where('summary.total_count', 3)
             ->where('summary.total_draft_count', 1)
-            ->where('summary.filtered_total_count', 1)
             ->where('summary.draft_count', 1)
             ->where('summary.final_count', 0)
             ->where('filters.property_id', (string) $griya->id)
@@ -98,13 +100,13 @@ test('monthly reports index filters by property, period, and status', function (
         );
 });
 
-test('both roles can view monthly report detail with audit metadata', function () {
+test('both roles can view monthly report detail with accurate audit metadata and action flags', function () {
     $creator = User::factory()->propertyAdmin()->create(['name' => 'Rina Wijaya']);
-    $manager = User::factory()->operationsManager()->create(['name' => 'Budi Santoso']);
+    $manager = User::factory()->operationsManager()->create();
     $property = Property::factory()->create(['name' => 'Griya Bintaro', 'total_units' => 20]);
     $finalizedAt = CarbonImmutable::create(2026, 12, 22, 10, 5, 0);
 
-    $report = MonthlyReport::factory()
+    $finalReport = MonthlyReport::factory()
         ->for($property)
         ->byStaff($creator)
         ->finalized($finalizedAt)
@@ -113,26 +115,45 @@ test('both roles can view monthly report detail with audit metadata', function (
             'occupied_units' => 18,
             'rent_received' => 32_500_000,
             'arrears' => 2_000_000,
-            'notes' => 'Catatan penjaga bulan Desember.',
+            'notes' => 'Catatan bulan Desember.',
         ]);
 
+    $draftReport = MonthlyReport::factory()
+        ->for($property)
+        ->byStaff($creator)
+        ->draft()
+        ->forPeriod(11, 2026)
+        ->create();
+
     $this->actingAs($manager)
-        ->get(route('reports.show', $report))
+        ->get(route('reports.show', $finalReport))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('reports/show')
-            ->where('report.id', $report->id)
+            ->where('report.id', $finalReport->id)
             ->where('report.property.name', 'Griya Bintaro')
             ->where('report.occupied_units', 18)
             ->where('report.rent_received', 32_500_000)
             ->where('report.arrears', 2_000_000)
-            ->where('report.notes', 'Catatan penjaga bulan Desember.')
+            ->where('report.notes', 'Catatan bulan Desember.')
             ->where('report.status', 'final')
             ->where('report.creator.name', 'Rina Wijaya')
             ->where('report.updater.name', 'Rina Wijaya')
             ->where('report.finalized_at', $finalizedAt->toIso8601String())
             ->where('report.can_edit', false)
             ->where('report.can_delete', false)
+        );
+
+    $this->actingAs($creator)
+        ->get(route('reports.show', $draftReport))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('reports/show')
+            ->where('report.id', $draftReport->id)
+            ->where('report.status', 'draft')
+            ->where('report.finalized_at', null)
+            ->where('report.can_edit', true)
+            ->where('report.can_delete', true)
         );
 });
 
@@ -148,6 +169,8 @@ test('property admin can create a draft monthly report and audit fields are set 
             ->component('reports/create')
             ->has('properties', 1)
             ->has('existing_periods', 0)
+            ->where('default_month', 12)
+            ->where('default_year', 2026)
         );
 
     $this->actingAs($admin)
@@ -158,13 +181,17 @@ test('property admin can create a draft monthly report and audit fields are set 
             'occupied_units' => 31,
             'rent_received' => 46_500_000,
             'arrears' => 3_000_000,
-            'notes' => 'Konfirmasi penjaga per 28 Des 2026.',
+            'notes' => 'Konfirmasi per 28 Des 2026.',
             'status' => 'final',
             'created_by' => $otherUser->id,
             'updated_by' => $otherUser->id,
             'finalized_at' => now()->toIso8601String(),
         ])
-        ->assertRedirect(route('reports.index'));
+        ->assertRedirect(route('reports.index'))
+        ->assertInertiaFlash('toast', [
+            'type' => 'success',
+            'message' => 'Laporan Bulanan berhasil disimpan sebagai Draft.',
+        ]);
 
     $report = MonthlyReport::query()->firstOrFail();
 
@@ -174,14 +201,14 @@ test('property admin can create a draft monthly report and audit fields are set 
         ->and($report->occupied_units)->toBe(31)
         ->and($report->rent_received)->toBe(46_500_000)
         ->and($report->arrears)->toBe(3_000_000)
-        ->and($report->notes)->toBe('Konfirmasi penjaga per 28 Des 2026.')
+        ->and($report->notes)->toBe('Konfirmasi per 28 Des 2026.')
         ->and($report->status)->toBe(ReportStatus::Draft)
         ->and($report->created_by)->toBe($admin->id)
         ->and($report->updated_by)->toBe($admin->id)
         ->and($report->finalized_at)->toBeNull();
 });
 
-test('creating a duplicate monthly report for same property and period fails validation', function () {
+test('creating a duplicate monthly report for same property and period fails validation with clear message', function () {
     $admin = User::factory()->propertyAdmin()->create();
     $property = Property::factory()->create(['total_units' => 20]);
 
@@ -197,12 +224,14 @@ test('creating a duplicate monthly report for same property and period fails val
             'arrears' => 0,
             'notes' => null,
         ])
-        ->assertSessionHasErrors('period_month');
+        ->assertSessionHasErrors([
+            'period_month' => 'Laporan Bulanan untuk Properti dan Periode Laporan tersebut sudah ada.',
+        ]);
 
     expect(MonthlyReport::query()->count())->toBe(1);
 });
 
-test('monthly report store validation rejects invalid units, negative or decimal amounts, and long notes', function (array $overrides, string $errorField) {
+test('monthly report store validation rejects invalid inputs and non-scalar payloads cleanly', function (array $overrides, string $errorField, string $expectedMessage) {
     $admin = User::factory()->propertyAdmin()->create();
     $property = Property::factory()->create(['total_units' => 20]);
 
@@ -218,22 +247,24 @@ test('monthly report store validation rejects invalid units, negative or decimal
 
     $this->actingAs($admin)
         ->post(route('reports.store'), $payload)
-        ->assertSessionHasErrors($errorField);
+        ->assertSessionHasErrors([$errorField => $expectedMessage]);
 })->with([
-    'missing property' => [['property_id' => ''], 'property_id'],
-    'non-existent property' => [['property_id' => 999999], 'property_id'],
-    'month below range' => [['period_month' => 0], 'period_month'],
-    'month above range' => [['period_month' => 13], 'period_month'],
-    'year below range' => [['period_year' => 1999], 'period_year'],
-    'year above range' => [['period_year' => 2101], 'period_year'],
-    'negative occupied units' => [['occupied_units' => -1], 'occupied_units'],
-    'occupied units above total' => [['occupied_units' => 21], 'occupied_units'],
-    'decimal occupied units' => [['occupied_units' => '10.5'], 'occupied_units'],
-    'negative rent received' => [['rent_received' => -1000], 'rent_received'],
-    'decimal rent received' => [['rent_received' => '15000000.5'], 'rent_received'],
-    'negative arrears' => [['arrears' => -500], 'arrears'],
-    'decimal arrears' => [['arrears' => '500000.25'], 'arrears'],
-    'notes exceed max length' => [['notes' => str_repeat('a', 2001)], 'notes'],
+    'missing property' => [['property_id' => ''], 'property_id', 'Properti wajib dipilih.'],
+    'non-existent property' => [['property_id' => 999999], 'property_id', 'Properti yang dipilih tidak ditemukan.'],
+    'array property id' => [['property_id' => [1]], 'property_id', 'Properti yang dipilih tidak valid.'],
+    'month below range' => [['period_month' => 0], 'period_month', 'Bulan Periode Laporan harus antara 1 sampai 12.'],
+    'month above range' => [['period_month' => 13], 'period_month', 'Bulan Periode Laporan harus antara 1 sampai 12.'],
+    'year below range' => [['period_year' => 1999], 'period_year', 'Tahun Periode Laporan harus antara 2000 sampai 2100.'],
+    'year above range' => [['period_year' => 2101], 'period_year', 'Tahun Periode Laporan harus antara 2000 sampai 2100.'],
+    'array period year' => [['period_year' => ['2026']], 'period_year', 'Tahun Periode Laporan harus berupa bilangan bulat.'],
+    'negative occupied units' => [['occupied_units' => -1], 'occupied_units', 'Unit Terisi tidak boleh kurang dari 0.'],
+    'occupied units above total' => [['occupied_units' => 21], 'occupied_units', 'Unit Terisi tidak boleh melebihi Total Unit Properti (20 Unit).'],
+    'decimal occupied units' => [['occupied_units' => '10.5'], 'occupied_units', 'Unit Terisi harus berupa bilangan bulat tanpa desimal.'],
+    'negative rent received' => [['rent_received' => -1000], 'rent_received', 'Sewa Diterima minimal Rp 0.'],
+    'decimal rent received' => [['rent_received' => '15000000.5'], 'rent_received', 'Sewa Diterima harus berupa nominal bulat tanpa desimal.'],
+    'negative arrears' => [['arrears' => -500], 'arrears', 'Tunggakan minimal Rp 0.'],
+    'decimal arrears' => [['arrears' => '500000.25'], 'arrears', 'Tunggakan harus berupa nominal bulat tanpa desimal.'],
+    'notes exceed max length' => [['notes' => str_repeat('a', 2001)], 'notes', 'Catatan tidak boleh lebih dari 2000 karakter.'],
 ]);
 
 test('property admin can update a draft report including keeping same period and updates updated_by', function () {
@@ -273,7 +304,11 @@ test('property admin can update a draft report including keeping same period and
             'notes' => 'Catatan diperbarui',
             'status' => 'final',
         ])
-        ->assertRedirect(route('reports.show', $report));
+        ->assertRedirect(route('reports.show', $report))
+        ->assertInertiaFlash('toast', [
+            'type' => 'success',
+            'message' => 'Laporan Bulanan berhasil diperbarui.',
+        ]);
 
     $fresh = $report->fresh();
 
@@ -305,16 +340,41 @@ test('updating a draft report to a period already used by another report fails v
             'arrears' => 0,
             'notes' => null,
         ])
-        ->assertSessionHasErrors('period_month');
+        ->assertSessionHasErrors([
+            'period_month' => 'Laporan Bulanan untuk Properti dan Periode Laporan tersebut sudah ada.',
+        ]);
 });
 
-test('property admin can delete a draft monthly report', function () {
+test('property admin can delete a draft report and preserves index filters when deleted from list', function () {
+    $admin = User::factory()->propertyAdmin()->create();
+    $report = MonthlyReport::factory()->draft()->create();
+
+    $filteredUrl = route('reports.index', ['status' => 'draft', 'period_year' => 2026]);
+
+    $this->actingAs($admin)
+        ->from($filteredUrl)
+        ->delete(route('reports.destroy', $report))
+        ->assertRedirect($filteredUrl)
+        ->assertInertiaFlash('toast', [
+            'type' => 'success',
+            'message' => 'Laporan Bulanan berhasil dihapus.',
+        ]);
+
+    $this->assertDatabaseMissing('monthly_reports', ['id' => $report->id]);
+});
+
+test('deleting a draft report from show page redirects to reports index', function () {
     $admin = User::factory()->propertyAdmin()->create();
     $report = MonthlyReport::factory()->draft()->create();
 
     $this->actingAs($admin)
+        ->from(route('reports.show', $report))
         ->delete(route('reports.destroy', $report))
-        ->assertRedirect(route('reports.index'));
+        ->assertRedirect(route('reports.index'))
+        ->assertInertiaFlash('toast', [
+            'type' => 'success',
+            'message' => 'Laporan Bulanan berhasil dihapus.',
+        ]);
 
     $this->assertDatabaseMissing('monthly_reports', ['id' => $report->id]);
 });

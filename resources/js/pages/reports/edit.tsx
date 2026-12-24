@@ -76,7 +76,6 @@ ReportsEdit.layout = {
         },
         {
             title: 'Ubah Laporan Bulanan',
-            href: '#',
         },
     ],
 };

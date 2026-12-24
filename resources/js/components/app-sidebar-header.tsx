@@ -46,7 +46,7 @@ export function AppSidebarHeader({
                                 >
                                     /
                                 </span>
-                                {isLast ? (
+                                {isLast || !item.href ? (
                                     <span className="truncate font-medium text-foreground">
                                         {item.title}
                                     </span>

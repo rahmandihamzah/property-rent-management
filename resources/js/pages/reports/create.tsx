@@ -2,7 +2,10 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { ReportForm } from '@/components/reports/report-form';
 import { Button } from '@/components/ui/button';
-import { index as reportsIndex } from '@/routes/reports';
+import {
+    create as reportsCreate,
+    index as reportsIndex,
+} from '@/routes/reports';
 import type { ExistingPeriod, PropertySummary } from '@/types';
 
 type ReportsCreateProps = {
@@ -66,7 +69,7 @@ ReportsCreate.layout = {
         },
         {
             title: 'Buat Laporan Bulanan',
-            href: '#',
+            href: reportsCreate(),
         },
     ],
 };

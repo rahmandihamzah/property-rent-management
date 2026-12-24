@@ -288,17 +288,19 @@ export default function ReportsShow({ report }: ReportsShowProps) {
                 </div>
             </div>
 
-            <DeleteReportDialog
-                target={{
-                    id: report.id,
-                    propertyName: report.property.name,
-                    periodMonth: report.period_month,
-                    periodYear: report.period_year,
-                    statusLabel: report.status_label,
-                }}
-                open={deleteDialogOpen}
-                onOpenChange={setDeleteDialogOpen}
-            />
+            {report.can_delete && (
+                <DeleteReportDialog
+                    target={{
+                        id: report.id,
+                        propertyName: report.property.name,
+                        periodMonth: report.period_month,
+                        periodYear: report.period_year,
+                        statusLabel: report.status_label,
+                    }}
+                    open={deleteDialogOpen}
+                    onOpenChange={setDeleteDialogOpen}
+                />
+            )}
         </>
     );
 }
@@ -411,7 +413,6 @@ ReportsShow.layout = {
         },
         {
             title: 'Detail Laporan Bulanan',
-            href: '#',
         },
     ],
 };

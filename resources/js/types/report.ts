@@ -76,7 +76,6 @@ export type MonthlyReportFilters = {
 export type MonthlyReportSummary = {
     total_count: number;
     total_draft_count: number;
-    filtered_total_count: number;
     draft_count: number;
     final_count: number;
 };

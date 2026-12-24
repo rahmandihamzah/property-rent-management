@@ -94,11 +94,15 @@ export default function ReportsIndex({
             query.status = next.status;
         }
 
-        router.get(reportsIndex.url(), query, {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
+        router.get(
+            reportsIndex.url({ query }),
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     };
 
     const resetFilters = () => {
@@ -507,34 +511,36 @@ export default function ReportsIndex({
                                 />
                             </button>
 
-                            {Array.from(
-                                { length: reports.last_page },
-                                (_, index) => index + 1,
-                            ).map((pageNumber) => {
-                                const isActive =
-                                    pageNumber === reports.current_page;
-                                const link = reports.links.find(
-                                    (item) => item.label === String(pageNumber),
-                                );
+                            {reports.links.slice(1, -1).map((link, idx) => {
+                                if (link.label === '...') {
+                                    return (
+                                        <span
+                                            key={`ellipsis-${idx}`}
+                                            aria-hidden="true"
+                                            className="inline-flex h-7 min-w-7 items-center justify-center px-1 text-xs text-[var(--subtle-foreground)]"
+                                        >
+                                            …
+                                        </span>
+                                    );
+                                }
 
                                 return (
                                     <button
-                                        key={pageNumber}
+                                        key={link.label}
                                         type="button"
-                                        onClick={() =>
-                                            navigateToPage(link?.url ?? null)
-                                        }
+                                        onClick={() => navigateToPage(link.url)}
+                                        disabled={!link.url && !link.active}
                                         aria-current={
-                                            isActive ? 'page' : undefined
+                                            link.active ? 'page' : undefined
                                         }
                                         className={cn(
                                             'inline-flex h-7 min-w-7 items-center justify-center rounded-md px-2 text-xs font-medium transition-colors',
-                                            isActive
+                                            link.active
                                                 ? 'bg-primary text-white'
-                                                : 'border border-border bg-[var(--surface-2)] text-muted-foreground hover:text-foreground',
+                                                : 'border border-border bg-[var(--surface-2)] text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40',
                                         )}
                                     >
-                                        {pageNumber}
+                                        {link.label}
                                     </button>
                                 );
                             })}
