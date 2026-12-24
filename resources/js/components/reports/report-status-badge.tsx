@@ -5,12 +5,14 @@ import type { ReportStatus } from '@/types';
 type ReportStatusBadgeProps = {
     status: ReportStatus;
     label?: string;
+    showLockIcon?: boolean;
     className?: string;
 };
 
 export function ReportStatusBadge({
     status,
     label,
+    showLockIcon = false,
     className,
 }: ReportStatusBadgeProps) {
     const isFinal = status === 'final';
@@ -25,15 +27,19 @@ export function ReportStatusBadge({
                 className,
             )}
         >
-            <span
-                aria-hidden="true"
-                className={cn(
-                    'size-1.5 shrink-0 rounded-full',
-                    isFinal
-                        ? 'bg-[var(--success-fg)]'
-                        : 'bg-[var(--warning-fg)]',
-                )}
-            />
+            {isFinal && showLockIcon ? (
+                <Lock className="size-3 shrink-0" aria-hidden="true" />
+            ) : (
+                <span
+                    aria-hidden="true"
+                    className={cn(
+                        'size-1.5 shrink-0 rounded-full',
+                        isFinal
+                            ? 'bg-[var(--success-fg)]'
+                            : 'bg-[var(--warning-fg)]',
+                    )}
+                />
+            )}
             {label ?? (isFinal ? 'Final' : 'Draft')}
         </span>
     );

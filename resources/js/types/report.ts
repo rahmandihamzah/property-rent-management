@@ -31,6 +31,8 @@ export type MonthlyReportListItem = {
     creator: ReportStaffSummary;
     can_edit: boolean;
     can_delete: boolean;
+    can_finalize: boolean;
+    can_reopen: boolean;
 };
 
 export type MonthlyReportDetail = {
@@ -51,6 +53,8 @@ export type MonthlyReportDetail = {
     finalized_at: string | null;
     can_edit: boolean;
     can_delete: boolean;
+    can_finalize: boolean;
+    can_reopen: boolean;
 };
 
 export type MonthlyReportFormValues = {

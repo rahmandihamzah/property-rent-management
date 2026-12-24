@@ -10,6 +10,10 @@ import {
 import { useState } from 'react';
 import type { DeletableReportTarget } from '@/components/reports/delete-report-dialog';
 import { DeleteReportDialog } from '@/components/reports/delete-report-dialog';
+import type { FinalizableReportTarget } from '@/components/reports/finalize-report-dialog';
+import { FinalizeReportDialog } from '@/components/reports/finalize-report-dialog';
+import type { ReopenableReportTarget } from '@/components/reports/reopen-report-dialog';
+import { ReopenReportDialog } from '@/components/reports/reopen-report-dialog';
 import { ReportStatusBadge } from '@/components/reports/report-status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -62,6 +66,12 @@ export default function ReportsIndex({
     const [deleteTarget, setDeleteTarget] =
         useState<DeletableReportTarget | null>(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [finalizeTarget, setFinalizeTarget] =
+        useState<FinalizableReportTarget | null>(null);
+    const [finalizeDialogOpen, setFinalizeDialogOpen] = useState(false);
+    const [reopenTarget, setReopenTarget] =
+        useState<ReopenableReportTarget | null>(null);
+    const [reopenDialogOpen, setReopenDialogOpen] = useState(false);
 
     const hasActiveFilters = Boolean(
         filters.property_id ||
@@ -126,6 +136,30 @@ export default function ReportsIndex({
             statusLabel: report.status_label,
         });
         setDeleteDialogOpen(true);
+    };
+
+    const openFinalizeDialog = (report: MonthlyReportListItem) => {
+        setFinalizeTarget({
+            id: report.id,
+            propertyName: report.property.name,
+            periodMonth: report.period_month,
+            periodYear: report.period_year,
+            occupiedUnits: report.occupied_units,
+            totalUnits: report.property.total_units,
+            rentReceived: report.rent_received,
+        });
+        setFinalizeDialogOpen(true);
+    };
+
+    const openReopenDialog = (report: MonthlyReportListItem) => {
+        setReopenTarget({
+            id: report.id,
+            propertyName: report.property.name,
+            periodMonth: report.period_month,
+            periodYear: report.period_year,
+            statusLabel: report.status_label,
+        });
+        setReopenDialogOpen(true);
     };
 
     const navigateToPage = (url: string | null) => {
@@ -435,6 +469,10 @@ export default function ReportsIndex({
                                                 <ReportStatusBadge
                                                     status={report.status}
                                                     label={report.status_label}
+                                                    showLockIcon={
+                                                        report.status ===
+                                                        'final'
+                                                    }
                                                 />
                                             </td>
                                             <td className="px-5 py-3.5 whitespace-nowrap">
@@ -457,6 +495,36 @@ export default function ReportsIndex({
                                                         >
                                                             Ubah
                                                         </Link>
+                                                    )}
+
+                                                    {report.can_finalize && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                openFinalizeDialog(
+                                                                    report,
+                                                                )
+                                                            }
+                                                            data-test={`finalize-report-${report.id}`}
+                                                            className="inline-flex h-7 items-center rounded-md border border-[var(--success)]/35 bg-[var(--success-tint)] px-2.5 text-[11px] font-semibold text-[var(--success-fg)] transition-colors hover:bg-[var(--success-tint)]/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                        >
+                                                            Finalisasi
+                                                        </button>
+                                                    )}
+
+                                                    {report.can_reopen && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                openReopenDialog(
+                                                                    report,
+                                                                )
+                                                            }
+                                                            data-test={`reopen-report-${report.id}`}
+                                                            className="inline-flex h-7 items-center rounded-md border border-[var(--primary-border)] bg-[var(--primary-tint)] px-2.5 text-[11px] font-semibold text-[var(--primary-light)] transition-colors hover:bg-[var(--primary-tint)]/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                        >
+                                                            Buka Kembali
+                                                        </button>
                                                     )}
 
                                                     {report.can_delete && (
@@ -578,14 +646,28 @@ export default function ReportsIndex({
                             Final
                         </strong>{' '}
                         terkunci dari perubahan maupun penghapusan langsung.
-                        Hanya laporan berstatus{' '}
+                        Klik “Buka Kembali” untuk mengembalikan ke status{' '}
                         <strong className="font-semibold text-[var(--warning-fg)]">
                             Draft
                         </strong>{' '}
-                        yang dapat diubah atau dihapus oleh Admin Properti.
+                        terlebih dahulu.
                     </p>
                 </div>
             </div>
+
+            <FinalizeReportDialog
+                target={finalizeTarget}
+                open={finalizeDialogOpen}
+                onOpenChange={setFinalizeDialogOpen}
+                onFinalized={() => setFinalizeTarget(null)}
+            />
+
+            <ReopenReportDialog
+                target={reopenTarget}
+                open={reopenDialogOpen}
+                onOpenChange={setReopenDialogOpen}
+                onReopened={() => setReopenTarget(null)}
+            />
 
             <DeleteReportDialog
                 target={deleteTarget}

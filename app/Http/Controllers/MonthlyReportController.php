@@ -234,6 +234,46 @@ class MonthlyReportController extends Controller
     }
 
     /**
+     * Finalize a draft monthly report and lock direct edits/deletes.
+     */
+    public function finalize(Request $request, MonthlyReport $monthlyReport): RedirectResponse
+    {
+        Gate::authorize('finalize', $monthlyReport);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $monthlyReport->markAsFinal($user);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Laporan Bulanan berhasil difinalisasi dan dikunci.',
+        ]);
+
+        return back(fallback: route('reports.show', $monthlyReport));
+    }
+
+    /**
+     * Reopen a finalized monthly report back to draft and clear finalized_at.
+     */
+    public function reopen(Request $request, MonthlyReport $monthlyReport): RedirectResponse
+    {
+        Gate::authorize('reopen', $monthlyReport);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $monthlyReport->reopenAsDraft($user);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Laporan Bulanan berhasil dibuka kembali ke status Draft.',
+        ]);
+
+        return back(fallback: route('reports.show', $monthlyReport));
+    }
+
+    /**
      * Serialize the common fields of a monthly report for Inertia responses.
      *
      * @return array<string, mixed>
@@ -261,6 +301,8 @@ class MonthlyReportController extends Controller
             ],
             'can_edit' => $user->can('update', $report),
             'can_delete' => $user->can('delete', $report),
+            'can_finalize' => $user->can('finalize', $report),
+            'can_reopen' => $user->can('reopen', $report),
         ];
     }
 

@@ -13,6 +13,10 @@ Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
     Route::resource('reports', MonthlyReportController::class)
         ->parameters(['reports' => 'monthlyReport']);
+    Route::post('reports/{monthlyReport}/finalize', [MonthlyReportController::class, 'finalize'])
+        ->name('reports.finalize');
+    Route::post('reports/{monthlyReport}/reopen', [MonthlyReportController::class, 'reopen'])
+        ->name('reports.reopen');
 });
 
 require __DIR__.'/settings.php';

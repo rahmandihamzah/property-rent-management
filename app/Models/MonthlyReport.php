@@ -114,6 +114,30 @@ class MonthlyReport extends Model
     }
 
     /**
+     * Mark this report as Final, locking direct edits/deletes and stamping finalized_at.
+     */
+    public function markAsFinal(User $actor): void
+    {
+        $this->update([
+            'status' => ReportStatus::Final,
+            'finalized_at' => now(),
+            'updated_by' => $actor->id,
+        ]);
+    }
+
+    /**
+     * Reopen this report as Draft, unlocking edits/deletes and clearing finalized_at.
+     */
+    public function reopenAsDraft(User $actor): void
+    {
+        $this->update([
+            'status' => ReportStatus::Draft,
+            'finalized_at' => null,
+            'updated_by' => $actor->id,
+        ]);
+    }
+
+    /**
      * Scope a query to only include draft reports.
      *
      * @param  Builder<MonthlyReport>  $query

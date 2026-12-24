@@ -46,4 +46,20 @@ class MonthlyReportPolicy
     {
         return $user->isPropertyAdmin() && $monthlyReport->isDraft();
     }
+
+    /**
+     * Determine whether the staff member can finalize the monthly report.
+     */
+    public function finalize(User $user, MonthlyReport $monthlyReport): bool
+    {
+        return $user->isPropertyAdmin() && $monthlyReport->isDraft();
+    }
+
+    /**
+     * Determine whether the staff member can reopen the finalized monthly report to draft.
+     */
+    public function reopen(User $user, MonthlyReport $monthlyReport): bool
+    {
+        return $user->isPropertyAdmin() && $monthlyReport->isFinal();
+    }
 }

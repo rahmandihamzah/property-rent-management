@@ -6,6 +6,7 @@ import {
     CheckCircle2,
     Info,
     Lock,
+    LockOpen,
     Pencil,
     PieChart,
     Trash2,
@@ -16,6 +17,8 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { DeleteReportDialog } from '@/components/reports/delete-report-dialog';
+import { FinalizeReportDialog } from '@/components/reports/finalize-report-dialog';
+import { ReopenReportDialog } from '@/components/reports/reopen-report-dialog';
 import {
     LockedReportBadge,
     ReportStatusBadge,
@@ -37,6 +40,8 @@ type ReportsShowProps = {
 
 export default function ReportsShow({ report }: ReportsShowProps) {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [finalizeDialogOpen, setFinalizeDialogOpen] = useState(false);
+    const [reopenDialogOpen, setReopenDialogOpen] = useState(false);
 
     const periodLabel = formatPeriod(report.period_month, report.period_year);
     const totalBill = report.rent_received + report.arrears;
@@ -104,6 +109,37 @@ export default function ReportsShow({ report }: ReportsShowProps) {
                             </Button>
                         )}
 
+                        {report.can_finalize && (
+                            <Button
+                                type="button"
+                                onClick={() => setFinalizeDialogOpen(true)}
+                                data-test="show-finalize-report-button"
+                                className="h-9 gap-1.5 rounded-lg bg-[var(--success)] px-4 text-[13px] font-semibold text-white hover:bg-[var(--success)]/90 dark:text-[#052e16]"
+                            >
+                                <CheckCircle2
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Finalisasi Laporan
+                            </Button>
+                        )}
+
+                        {report.can_reopen && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setReopenDialogOpen(true)}
+                                data-test="show-reopen-report-button"
+                                className="h-9 gap-1.5 rounded-lg border-[var(--primary-border)] bg-[var(--primary-tint)] px-3.5 text-[13px] font-semibold text-[var(--primary-light)] hover:bg-[var(--primary-tint)]/80"
+                            >
+                                <LockOpen
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Buka Kembali ke Draft
+                            </Button>
+                        )}
+
                         {report.can_delete && (
                             <Button
                                 type="button"
@@ -134,8 +170,10 @@ export default function ReportsShow({ report }: ReportsShowProps) {
                             <strong className="font-semibold text-foreground">
                                 Final
                             </strong>{' '}
-                            dan terkunci. Perubahan maupun penghapusan langsung
-                            dinonaktifkan.
+                            dan terkunci. Tombol ubah dan hapus dinonaktifkan.
+                            Untuk mengoreksi data, Admin Properti harus
+                            mengembalikan laporan ke status Draft (stempel waktu
+                            Difinalisasi pada akan dikosongkan).
                         </p>
                     </div>
                 ) : (
@@ -163,7 +201,7 @@ export default function ReportsShow({ report }: ReportsShowProps) {
                         iconClassName="bg-[var(--primary-tint)] text-[var(--primary-light)]"
                         label="Unit Terisi"
                         value={`${report.occupied_units} / ${report.property.total_units} Unit`}
-                        sub={`${vacantUnits} Unit kosong`}
+                        sub={`${vacantUnits} Unit sedang kosong`}
                     />
                     <KpiCard
                         icon={PieChart}
@@ -173,14 +211,14 @@ export default function ReportsShow({ report }: ReportsShowProps) {
                             report.occupied_units,
                             report.property.total_units,
                         )}
-                        sub="Unit Terisi ÷ Total Unit"
+                        sub="Rasio Unit Terisi / Total Unit"
                     />
                     <KpiCard
                         icon={Wallet}
                         iconClassName="bg-[var(--success-tint)] text-[var(--success-fg)]"
                         label="Sewa Diterima"
                         value={formatIdr(report.rent_received)}
-                        sub="Pembayaran diterima periode ini"
+                        sub="Pembayaran masuk periode ini"
                     />
                     <KpiCard
                         icon={AlertCircle}
@@ -287,6 +325,36 @@ export default function ReportsShow({ report }: ReportsShowProps) {
                     </aside>
                 </div>
             </div>
+
+            {report.can_finalize && (
+                <FinalizeReportDialog
+                    target={{
+                        id: report.id,
+                        propertyName: report.property.name,
+                        periodMonth: report.period_month,
+                        periodYear: report.period_year,
+                        occupiedUnits: report.occupied_units,
+                        totalUnits: report.property.total_units,
+                        rentReceived: report.rent_received,
+                    }}
+                    open={finalizeDialogOpen}
+                    onOpenChange={setFinalizeDialogOpen}
+                />
+            )}
+
+            {report.can_reopen && (
+                <ReopenReportDialog
+                    target={{
+                        id: report.id,
+                        propertyName: report.property.name,
+                        periodMonth: report.period_month,
+                        periodYear: report.period_year,
+                        statusLabel: report.status_label,
+                    }}
+                    open={reopenDialogOpen}
+                    onOpenChange={setReopenDialogOpen}
+                />
+            )}
 
             {report.can_delete && (
                 <DeleteReportDialog
