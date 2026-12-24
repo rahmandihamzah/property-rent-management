@@ -19,3 +19,18 @@ export type DashboardDraftSummary = {
     selected_period_count: number;
     other_periods_count: number;
 };
+
+export type PropertyReportState = 'final' | 'draft' | 'missing';
+
+export type DashboardPropertySummary = {
+    property_id: number;
+    property_name: string;
+    total_units: number;
+    report_id: number | null;
+    report_state: PropertyReportState;
+    status_label: string;
+    occupied_units: number | null;
+    occupancy_rate: number | null;
+    rent_received: number | null;
+    arrears: number | null;
+};

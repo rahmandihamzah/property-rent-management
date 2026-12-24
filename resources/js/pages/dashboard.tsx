@@ -1,6 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
+    CheckCircle2,
+    CircleDashed,
+    Clock,
     Eye,
     FileClock,
     FileSearch,
@@ -36,6 +39,8 @@ import type {
     DashboardDraftSummary,
     DashboardMetrics,
     DashboardPeriod,
+    DashboardPropertySummary,
+    PropertyReportState,
 } from '@/types';
 
 type DashboardProps = {
@@ -43,6 +48,7 @@ type DashboardProps = {
     available_years: number[];
     metrics: DashboardMetrics;
     drafts: DashboardDraftSummary;
+    property_summaries: DashboardPropertySummary[];
 };
 
 type KpiCardProps = {
@@ -113,15 +119,506 @@ function KpiCard({
     );
 }
 
+function PropertyStatusBadge({
+    state,
+    label,
+}: {
+    state: PropertyReportState;
+    label: string;
+}) {
+    const styles: Record<PropertyReportState, { pill: string; dot: string }> = {
+        final: {
+            pill: 'bg-[var(--success-tint)] text-[var(--success-fg)]',
+            dot: 'bg-[var(--success)]',
+        },
+        draft: {
+            pill: 'bg-[var(--warning-tint)] text-[var(--warning-fg)]',
+            dot: 'bg-[var(--warning)]',
+        },
+        missing: {
+            pill: 'bg-[var(--surface-3)] text-muted-foreground',
+            dot: 'bg-[var(--subtle-foreground)]',
+        },
+    };
+
+    return (
+        <span
+            className={cn(
+                'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold whitespace-nowrap',
+                styles[state].pill,
+            )}
+        >
+            <span
+                className={cn(
+                    'size-1.5 shrink-0 rounded-full',
+                    styles[state].dot,
+                )}
+                aria-hidden="true"
+            />
+            {label}
+        </span>
+    );
+}
+
+function PropertySummaryTable({
+    periodLabel,
+    totalProperties,
+    finalPropertiesCount,
+    totalCapacity,
+    hasFinalReports,
+    items,
+}: {
+    periodLabel: string;
+    totalProperties: number;
+    finalPropertiesCount: number;
+    totalCapacity: number;
+    hasFinalReports: boolean;
+    items: DashboardPropertySummary[];
+}) {
+    return (
+        <section
+            data-test="property-summary-section"
+            aria-labelledby="property-summary-heading"
+            className="overflow-hidden rounded-xl border border-border bg-card"
+        >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[22px] py-[18px]">
+                <div className="flex flex-col gap-0.5">
+                    <h2
+                        id="property-summary-heading"
+                        className="text-[15px] leading-5 font-semibold text-foreground"
+                    >
+                        Ringkasan per Properti — {periodLabel}
+                    </h2>
+                    <p className="text-xs leading-4 text-[var(--subtle-foreground)]">
+                        {hasFinalReports
+                            ? `Menampilkan seluruh ${totalProperties} Properti aktif. Nilai metrik hanya tampil jika berstatus Final.`
+                            : `Seluruh ${totalProperties} Properti ditampilkan konsisten meski laporan belum tersedia atau masih Draft.`}
+                    </p>
+                </div>
+
+                <span
+                    className={cn(
+                        'text-xs text-muted-foreground tabular-nums',
+                        hasFinalReports ? 'font-medium' : 'font-semibold',
+                    )}
+                >
+                    {hasFinalReports
+                        ? `Total Kapasitas: ${totalCapacity} Unit`
+                        : `${finalPropertiesCount}/${totalProperties} Properti Final`}
+                </span>
+            </div>
+
+            <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                    <thead>
+                        <tr className="h-10 border-b border-border bg-[var(--surface-2)]">
+                            <th
+                                scope="col"
+                                className="min-w-[200px] px-[22px] text-[11px] font-semibold tracking-wide whitespace-nowrap text-[var(--subtle-foreground)] uppercase"
+                            >
+                                Properti
+                            </th>
+                            <th
+                                scope="col"
+                                className="w-[160px] px-3 text-[11px] font-semibold tracking-wide whitespace-nowrap text-[var(--subtle-foreground)] uppercase"
+                            >
+                                Status
+                            </th>
+                            <th
+                                scope="col"
+                                className="w-[165px] px-3 text-right text-[11px] font-semibold tracking-wide whitespace-nowrap text-[var(--subtle-foreground)] uppercase"
+                            >
+                                Unit Terisi / Total
+                            </th>
+                            <th
+                                scope="col"
+                                className="w-[150px] px-3 text-right text-[11px] font-semibold tracking-wide whitespace-nowrap text-[var(--subtle-foreground)] uppercase"
+                            >
+                                Tingkat Hunian
+                            </th>
+                            <th
+                                scope="col"
+                                className="w-[190px] px-3 text-right text-[11px] font-semibold tracking-wide whitespace-nowrap text-[var(--subtle-foreground)] uppercase"
+                            >
+                                Sewa Diterima
+                            </th>
+                            <th
+                                scope="col"
+                                className="w-[170px] px-[22px] text-right text-[11px] font-semibold tracking-wide whitespace-nowrap text-[var(--subtle-foreground)] uppercase"
+                            >
+                                Tunggakan
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                        {items.map((item) => {
+                            const isFinal = item.report_state === 'final';
+
+                            return (
+                                <tr
+                                    key={item.property_id}
+                                    data-test={`property-summary-row-${item.property_id}`}
+                                    className="h-[58px]"
+                                >
+                                    <td className="px-[22px] py-2.5">
+                                        <div className="flex flex-col gap-0.5">
+                                            <span className="text-sm leading-5 font-semibold text-foreground">
+                                                {item.property_name}
+                                            </span>
+                                            <span className="text-xs leading-4 text-[var(--subtle-foreground)]">
+                                                Kapasitas {item.total_units}{' '}
+                                                Unit
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td className="px-3 py-2.5">
+                                        <PropertyStatusBadge
+                                            state={item.report_state}
+                                            label={item.status_label}
+                                        />
+                                    </td>
+                                    <td
+                                        className={cn(
+                                            'px-3 py-2.5 text-right text-[13px] font-medium whitespace-nowrap tabular-nums',
+                                            isFinal &&
+                                                item.occupied_units !== null
+                                                ? 'text-secondary-foreground'
+                                                : 'text-[var(--subtle-foreground)]',
+                                        )}
+                                    >
+                                        {isFinal && item.occupied_units !== null
+                                            ? `${item.occupied_units} / ${item.total_units} Unit`
+                                            : '—'}
+                                    </td>
+                                    <td
+                                        className={cn(
+                                            'px-3 py-2.5 text-right text-[13px] font-semibold whitespace-nowrap tabular-nums',
+                                            isFinal &&
+                                                item.occupancy_rate !== null
+                                                ? 'text-[var(--accent-cyan-light)]'
+                                                : 'text-[var(--subtle-foreground)]',
+                                        )}
+                                    >
+                                        {isFinal && item.occupancy_rate !== null
+                                            ? formatPercent(item.occupancy_rate)
+                                            : '—'}
+                                    </td>
+                                    <td
+                                        className={cn(
+                                            'px-3 py-2.5 text-right text-[13px] font-semibold whitespace-nowrap tabular-nums',
+                                            isFinal &&
+                                                item.rent_received !== null
+                                                ? 'text-foreground'
+                                                : 'text-[var(--subtle-foreground)]',
+                                        )}
+                                    >
+                                        {isFinal && item.rent_received !== null
+                                            ? formatIdr(item.rent_received)
+                                            : '—'}
+                                    </td>
+                                    <td
+                                        className={cn(
+                                            'px-[22px] py-2.5 text-right text-[13px] font-semibold whitespace-nowrap tabular-nums',
+                                            isFinal && item.arrears !== null
+                                                ? item.arrears > 0
+                                                    ? 'text-[var(--danger-fg)]'
+                                                    : 'text-[var(--success-fg)]'
+                                                : 'text-[var(--subtle-foreground)]',
+                                        )}
+                                    >
+                                        {isFinal && item.arrears !== null
+                                            ? formatIdr(item.arrears)
+                                            : '—'}
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    );
+}
+
+function RentArrearsComparisonCard({
+    periodLabel,
+    items,
+}: {
+    periodLabel: string;
+    items: DashboardPropertySummary[];
+}) {
+    const maxFinancialAmount = items.reduce((max, item) => {
+        if (item.report_state !== 'final') {
+            return max;
+        }
+
+        return Math.max(max, item.rent_received ?? 0, item.arrears ?? 0);
+    }, 0);
+
+    return (
+        <section
+            data-test="rent-arrears-comparison"
+            className="flex flex-col gap-[18px] rounded-xl border border-border bg-card p-[22px]"
+        >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col gap-0.5">
+                    <h2 className="text-[15px] leading-5 font-semibold text-foreground">
+                        Perbandingan Sewa Diterima & Tunggakan
+                    </h2>
+                    <p className="text-xs leading-4 text-[var(--subtle-foreground)]">
+                        Hanya menghitung Laporan Bulanan berstatus Final ·{' '}
+                        {periodLabel}
+                    </p>
+                </div>
+
+                <div className="flex items-center gap-3.5 text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5">
+                        <span
+                            className="size-2.5 rounded-[3px] bg-primary"
+                            aria-hidden="true"
+                        />
+                        Sewa Diterima
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                        <span
+                            className="size-2.5 rounded-[3px] bg-[var(--danger)]"
+                            aria-hidden="true"
+                        />
+                        Tunggakan
+                    </span>
+                </div>
+            </div>
+
+            <div className="flex flex-col gap-[18px]">
+                {items.map((item) => {
+                    const isFinal = item.report_state === 'final';
+                    const rentAmount = item.rent_received ?? 0;
+                    const arrearsAmount = item.arrears ?? 0;
+                    const rentWidth =
+                        isFinal && rentAmount > 0 && maxFinancialAmount > 0
+                            ? Math.max(
+                                  2,
+                                  (rentAmount / maxFinancialAmount) * 100,
+                              )
+                            : 0;
+                    const arrearsWidth =
+                        isFinal && arrearsAmount > 0 && maxFinancialAmount > 0
+                            ? Math.max(
+                                  2,
+                                  (arrearsAmount / maxFinancialAmount) * 100,
+                              )
+                            : 0;
+
+                    return (
+                        <div
+                            key={item.property_id}
+                            className="flex flex-col gap-2"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span
+                                    className={cn(
+                                        'text-[13px] font-medium',
+                                        isFinal
+                                            ? 'text-foreground'
+                                            : 'text-[var(--subtle-foreground)]',
+                                    )}
+                                >
+                                    {item.property_name} ({item.status_label})
+                                </span>
+                                <span className="text-xs text-muted-foreground tabular-nums">
+                                    {isFinal
+                                        ? `${formatIdr(rentAmount)} · Tunggakan ${formatIdr(arrearsAmount)}`
+                                        : item.report_state === 'draft'
+                                          ? 'Belum Final — tidak dihitung'
+                                          : 'Belum Dilaporkan — tidak dihitung'}
+                                </span>
+                            </div>
+
+                            <div className="flex flex-col gap-1.5">
+                                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-3)]">
+                                    {rentWidth > 0 && (
+                                        <div
+                                            className="h-full rounded-full bg-gradient-to-r from-[var(--primary)] to-[var(--accent-cyan)]"
+                                            style={{ width: `${rentWidth}%` }}
+                                        />
+                                    )}
+                                </div>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-3)]">
+                                    {arrearsWidth > 0 && (
+                                        <div
+                                            className="h-full rounded-full bg-[var(--danger)]"
+                                            style={{
+                                                width: `${arrearsWidth}%`,
+                                            }}
+                                        />
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        </section>
+    );
+}
+
+function PeriodCompletenessCard({
+    periodLabel,
+    totalProperties,
+    finalPropertiesCount,
+    items,
+}: {
+    periodLabel: string;
+    totalProperties: number;
+    finalPropertiesCount: number;
+    items: DashboardPropertySummary[];
+}) {
+    const draftCount = items.filter(
+        (item) => item.report_state === 'draft',
+    ).length;
+    const missingCount = items.filter(
+        (item) => item.report_state === 'missing',
+    ).length;
+
+    const description =
+        draftCount === 0 && missingCount === 0
+            ? 'Seluruh laporan pada periode ini sudah berstatus Final.'
+            : draftCount > 0 && missingCount > 0
+              ? `${draftCount} laporan masih Draft dan ${missingCount} properti belum dilaporkan.`
+              : draftCount > 0
+                ? `${draftCount} laporan masih berstatus Draft dan perlu difinalisasi.`
+                : `${missingCount} properti belum dilaporkan pada periode ini.`;
+
+    const radius = 36;
+    const circumference = 2 * Math.PI * radius;
+    const ratio =
+        totalProperties > 0
+            ? Math.min(1, Math.max(0, finalPropertiesCount / totalProperties))
+            : 0;
+    const dashOffset = circumference * (1 - ratio);
+
+    return (
+        <section
+            data-test="period-completeness-card"
+            className="flex flex-col gap-[18px] rounded-xl border border-border bg-card p-[22px]"
+        >
+            <h2 className="text-[15px] leading-5 font-semibold text-foreground">
+                Kelengkapan {periodLabel}
+            </h2>
+
+            <div className="flex items-center gap-4">
+                <div className="relative flex size-[88px] shrink-0 items-center justify-center">
+                    <svg
+                        viewBox="0 0 88 88"
+                        className="size-[88px] -rotate-90"
+                        aria-hidden="true"
+                    >
+                        <circle
+                            cx="44"
+                            cy="44"
+                            r={radius}
+                            fill="none"
+                            strokeWidth="10"
+                            className="stroke-[var(--surface-3)]"
+                        />
+                        {ratio > 0 && (
+                            <circle
+                                cx="44"
+                                cy="44"
+                                r={radius}
+                                fill="none"
+                                strokeWidth="10"
+                                strokeLinecap="round"
+                                strokeDasharray={circumference}
+                                strokeDashoffset={dashOffset}
+                                className="stroke-[var(--success)]"
+                            />
+                        )}
+                    </svg>
+                    <span className="absolute text-[22px] font-bold text-foreground tabular-nums">
+                        {finalPropertiesCount}/{totalProperties}
+                    </span>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                    <p className="text-sm font-semibold text-foreground">
+                        Properti Final
+                    </p>
+                    <p className="text-xs leading-4 text-muted-foreground">
+                        {description}
+                    </p>
+                </div>
+            </div>
+
+            <ul className="flex flex-col gap-2.5">
+                {items.map((item) => {
+                    const isFinal = item.report_state === 'final';
+                    const isDraft = item.report_state === 'draft';
+                    const Icon = isFinal
+                        ? CheckCircle2
+                        : isDraft
+                          ? Clock
+                          : CircleDashed;
+
+                    return (
+                        <li
+                            key={item.property_id}
+                            className="flex items-center justify-between gap-2.5 rounded-lg bg-[var(--surface-2)] px-3 py-2.5"
+                        >
+                            <div className="flex min-w-0 items-center gap-2">
+                                <Icon
+                                    className={cn(
+                                        'size-[15px] shrink-0',
+                                        isFinal
+                                            ? 'text-[var(--success-fg)]'
+                                            : isDraft
+                                              ? 'text-[var(--warning-fg)]'
+                                              : 'text-[var(--subtle-foreground)]',
+                                    )}
+                                    aria-hidden="true"
+                                />
+                                <span className="truncate text-[13px] font-medium text-foreground">
+                                    {item.property_name}
+                                </span>
+                            </div>
+                            <span
+                                className={cn(
+                                    'text-[11px] font-semibold whitespace-nowrap',
+                                    isFinal
+                                        ? 'text-[var(--success-fg)]'
+                                        : isDraft
+                                          ? 'text-[var(--warning-fg)]'
+                                          : 'text-muted-foreground',
+                                )}
+                            >
+                                {isFinal
+                                    ? 'Final · Terkunci'
+                                    : isDraft
+                                      ? 'Masih Draft'
+                                      : 'Belum Dilaporkan'}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+}
+
 export default function Dashboard({
     period,
     available_years,
     metrics,
     drafts,
+    property_summaries,
 }: DashboardProps) {
     const { auth } = usePage<{ auth: Auth }>().props;
 
     const hasFinalReports = metrics.final_properties_count > 0;
+    const totalCapacity = property_summaries.reduce(
+        (sum, item) => sum + item.total_units,
+        0,
+    );
     const periodLabel = formatPeriod(period.month, period.year);
     const shortPeriodLabel = formatPeriod(period.month, period.year, true);
     const finalCountLabel = `Dari ${metrics.final_properties_count}/${metrics.total_properties} properti final`;
@@ -261,10 +758,7 @@ export default function Dashboard({
                                 data-test="dashboard-readonly-badge"
                                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-[var(--accent-cyan-tint)] px-3.5 text-xs font-semibold text-[var(--accent-cyan-light)]"
                             >
-                                <Eye
-                                    className="size-3.5"
-                                    aria-hidden="true"
-                                />
+                                <Eye className="size-3.5" aria-hidden="true" />
                                 Hanya Lihat (Read-only)
                             </span>
                         )}
@@ -399,35 +893,62 @@ export default function Dashboard({
                     </div>
                 )}
 
-                {/* Quick-Link Footer Card */}
-                <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-5">
-                    <div className="flex items-center gap-3.5">
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--primary-tint)] text-[var(--primary-light)]">
-                            <FileSearch
-                                className="size-5"
-                                aria-hidden="true"
-                            />
-                        </div>
-                        <div className="flex flex-col gap-0.5">
-                            <h2 className="text-sm font-semibold text-foreground">
-                                Tinjau Daftar Laporan Bulanan
-                            </h2>
-                            <p className="text-xs leading-4 text-muted-foreground">
-                                {footerDescription}
-                            </p>
-                        </div>
-                    </div>
+                {/* Ringkasan per Properti */}
+                <PropertySummaryTable
+                    periodLabel={periodLabel}
+                    totalProperties={metrics.total_properties}
+                    finalPropertiesCount={metrics.final_properties_count}
+                    totalCapacity={totalCapacity}
+                    hasFinalReports={hasFinalReports}
+                    items={property_summaries}
+                />
 
-                    <Button
-                        asChild
-                        variant="secondary"
-                        className="h-9 rounded-lg border border-border bg-[var(--surface-2)] px-4 text-[13px] font-medium text-foreground hover:bg-[var(--surface-3)]"
-                    >
-                        <Link href={reportsIndex()}>
-                            Lihat Daftar Laporan →
-                        </Link>
-                    </Button>
-                </section>
+                {/* Bottom Analytics or Quick-Link Footer */}
+                {hasFinalReports ? (
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+                        <RentArrearsComparisonCard
+                            periodLabel={periodLabel}
+                            items={property_summaries}
+                        />
+                        <PeriodCompletenessCard
+                            periodLabel={periodLabel}
+                            totalProperties={metrics.total_properties}
+                            finalPropertiesCount={
+                                metrics.final_properties_count
+                            }
+                            items={property_summaries}
+                        />
+                    </div>
+                ) : (
+                    <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-5">
+                        <div className="flex items-center gap-3.5">
+                            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--primary-tint)] text-[var(--primary-light)]">
+                                <FileSearch
+                                    className="size-5"
+                                    aria-hidden="true"
+                                />
+                            </div>
+                            <div className="flex flex-col gap-0.5">
+                                <h2 className="text-sm font-semibold text-foreground">
+                                    Tinjau Laporan Bulanan Sebelumnya
+                                </h2>
+                                <p className="text-xs leading-4 text-muted-foreground">
+                                    {footerDescription}
+                                </p>
+                            </div>
+                        </div>
+
+                        <Button
+                            asChild
+                            variant="secondary"
+                            className="h-9 rounded-lg border border-border bg-[var(--surface-2)] px-4 text-[13px] font-medium text-foreground hover:bg-[var(--surface-3)]"
+                        >
+                            <Link href={reportsIndex()}>
+                                Lihat Daftar Laporan →
+                            </Link>
+                        </Button>
+                    </section>
+                )}
             </div>
         </>
     );

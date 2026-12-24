@@ -24,7 +24,7 @@ test('both property admin and operations manager can visit the dashboard', funct
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('dashboard')
-            ->hasAll(['period', 'available_years', 'metrics', 'drafts'])
+            ->hasAll(['period', 'available_years', 'metrics', 'drafts', 'property_summaries'])
         );
 
     $this->actingAs($manager)
@@ -32,7 +32,7 @@ test('both property admin and operations manager can visit the dashboard', funct
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('dashboard')
-            ->hasAll(['period', 'available_years', 'metrics', 'drafts'])
+            ->hasAll(['period', 'available_years', 'metrics', 'drafts', 'property_summaries'])
         );
 });
 
@@ -314,5 +314,233 @@ test('cross-period draft count includes drafts across all periods without alteri
             ->where('drafts.total_count', 4)
             ->where('drafts.selected_period_count', 2)
             ->where('drafts.other_periods_count', 2)
+        );
+});
+
+test('property summaries return all three properties in id order with masked draft and missing metrics', function () {
+    $admin = User::factory()->propertyAdmin()->create();
+    $griya = Property::factory()->create(['name' => 'Griya Bintaro', 'total_units' => 20]);
+    $margonda = Property::factory()->create(['name' => 'Kos Margonda', 'total_units' => 36]);
+    $bsd = Property::factory()->create(['name' => 'Apartemen BSD', 'total_units' => 16]);
+
+    $griyaReport = MonthlyReport::factory()->for($griya)->finalized()->create([
+        'period_month' => 12,
+        'period_year' => 2026,
+        'occupied_units' => 18,
+        'rent_received' => 32_500_000,
+        'arrears' => 2_000_000,
+    ]);
+    $margondaDraft = MonthlyReport::factory()->for($margonda)->draft()->create([
+        'period_month' => 12,
+        'period_year' => 2026,
+        'occupied_units' => 30,
+        'rent_received' => 50_000_000,
+        'arrears' => 1_000_000,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->has('property_summaries', 3)
+            ->where('property_summaries.0', [
+                'property_id' => $griya->id,
+                'property_name' => 'Griya Bintaro',
+                'total_units' => 20,
+                'report_id' => $griyaReport->id,
+                'report_state' => 'final',
+                'status_label' => 'Final',
+                'occupied_units' => 18,
+                'occupancy_rate' => 90,
+                'rent_received' => 32_500_000,
+                'arrears' => 2_000_000,
+            ])
+            ->where('property_summaries.1', [
+                'property_id' => $margonda->id,
+                'property_name' => 'Kos Margonda',
+                'total_units' => 36,
+                'report_id' => $margondaDraft->id,
+                'report_state' => 'draft',
+                'status_label' => 'Masih Draft',
+                'occupied_units' => null,
+                'occupancy_rate' => null,
+                'rent_received' => null,
+                'arrears' => null,
+            ])
+            ->where('property_summaries.2', [
+                'property_id' => $bsd->id,
+                'property_name' => 'Apartemen BSD',
+                'total_units' => 16,
+                'report_id' => null,
+                'report_state' => 'missing',
+                'status_label' => 'Belum Dilaporkan',
+                'occupied_units' => null,
+                'occupancy_rate' => null,
+                'rent_received' => null,
+                'arrears' => null,
+            ])
+        );
+});
+
+test('property summaries show all three properties with null metrics when period has zero final reports', function () {
+    $manager = User::factory()->operationsManager()->create();
+    $griya = Property::factory()->create(['name' => 'Griya Bintaro', 'total_units' => 20]);
+    $margonda = Property::factory()->create(['name' => 'Kos Margonda', 'total_units' => 36]);
+    $bsd = Property::factory()->create(['name' => 'Apartemen BSD', 'total_units' => 16]);
+
+    $this->actingAs($manager)
+        ->get(route('dashboard', ['period_month' => 1, 'period_year' => 2027]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->has('property_summaries', 3)
+            ->where('property_summaries.0.property_id', $griya->id)
+            ->where('property_summaries.0.report_state', 'missing')
+            ->where('property_summaries.0.status_label', 'Belum Dilaporkan')
+            ->where('property_summaries.0.occupied_units', null)
+            ->where('property_summaries.0.occupancy_rate', null)
+            ->where('property_summaries.0.rent_received', null)
+            ->where('property_summaries.0.arrears', null)
+            ->where('property_summaries.1.property_id', $margonda->id)
+            ->where('property_summaries.1.report_state', 'missing')
+            ->where('property_summaries.2.property_id', $bsd->id)
+            ->where('property_summaries.2.report_state', 'missing')
+        );
+
+    $draftReport = MonthlyReport::factory()->for($griya)->draft()->create([
+        'period_month' => 1,
+        'period_year' => 2027,
+        'occupied_units' => 15,
+        'rent_received' => 20_000_000,
+        'arrears' => 500_000,
+    ]);
+
+    $this->actingAs($manager)
+        ->get(route('dashboard', ['period_month' => 1, 'period_year' => 2027]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->has('property_summaries', 3)
+            ->where('property_summaries.0.report_id', $draftReport->id)
+            ->where('property_summaries.0.report_state', 'draft')
+            ->where('property_summaries.0.status_label', 'Masih Draft')
+            ->where('property_summaries.0.occupied_units', null)
+            ->where('property_summaries.0.occupancy_rate', null)
+            ->where('property_summaries.0.rent_received', null)
+            ->where('property_summaries.0.arrears', null)
+            ->where('property_summaries.1.report_state', 'missing')
+            ->where('property_summaries.2.report_state', 'missing')
+        );
+});
+
+test('property summaries preserve zero values and round occupancy rates on final reports', function () {
+    $admin = User::factory()->propertyAdmin()->create();
+    $griya = Property::factory()->create(['name' => 'Griya Bintaro', 'total_units' => 20]);
+    $margonda = Property::factory()->create(['name' => 'Kos Margonda', 'total_units' => 36]);
+    $bsd = Property::factory()->create(['name' => 'Apartemen BSD', 'total_units' => 16]);
+
+    MonthlyReport::factory()->for($griya)->finalized()->create([
+        'period_month' => 12,
+        'period_year' => 2026,
+        'occupied_units' => 0,
+        'rent_received' => 0,
+        'arrears' => 0,
+    ]);
+    MonthlyReport::factory()->for($margonda)->finalized()->create([
+        'period_month' => 12,
+        'period_year' => 2026,
+        'occupied_units' => 31,
+        'rent_received' => 45_000_000,
+        'arrears' => 0,
+    ]);
+    MonthlyReport::factory()->for($bsd)->finalized()->create([
+        'period_month' => 12,
+        'period_year' => 2026,
+        'occupied_units' => 16,
+        'rent_received' => 48_000_000,
+        'arrears' => 1_500_000,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->where('property_summaries.0.report_state', 'final')
+            ->where('property_summaries.0.occupied_units', 0)
+            ->where('property_summaries.0.occupancy_rate', 0)
+            ->where('property_summaries.0.rent_received', 0)
+            ->where('property_summaries.0.arrears', 0)
+            ->where('property_summaries.1.occupied_units', 31)
+            ->where('property_summaries.1.occupancy_rate', 86.1)
+            ->where('property_summaries.2.occupied_units', 16)
+            ->where('property_summaries.2.occupancy_rate', 100)
+        );
+});
+
+test('property summaries update when a report transitions between draft and final and isolate other periods', function () {
+    $admin = User::factory()->propertyAdmin()->create();
+    $griya = Property::factory()->create(['name' => 'Griya Bintaro', 'total_units' => 20]);
+    $margonda = Property::factory()->create(['name' => 'Kos Margonda', 'total_units' => 36]);
+    $bsd = Property::factory()->create(['name' => 'Apartemen BSD', 'total_units' => 16]);
+
+    // Prior period final report should not leak into December 2026.
+    MonthlyReport::factory()->for($bsd)->finalized()->create([
+        'period_month' => 11,
+        'period_year' => 2026,
+        'occupied_units' => 14,
+        'rent_received' => 40_000_000,
+        'arrears' => 4_500_000,
+    ]);
+
+    $report = MonthlyReport::factory()->for($griya)->draft()->create([
+        'period_month' => 12,
+        'period_year' => 2026,
+        'occupied_units' => 14,
+        'rent_received' => 28_000_000,
+        'arrears' => 1_200_000,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard', ['period_month' => 12, 'period_year' => 2026]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('property_summaries.0.report_state', 'draft')
+            ->where('property_summaries.0.rent_received', null)
+            ->where('property_summaries.1.report_state', 'missing')
+            ->where('property_summaries.2.property_id', $bsd->id)
+            ->where('property_summaries.2.report_state', 'missing')
+            ->where('property_summaries.2.rent_received', null)
+        );
+
+    $report->markAsFinal($admin);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard', ['period_month' => 12, 'period_year' => 2026]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('property_summaries.0.report_state', 'final')
+            ->where('property_summaries.0.status_label', 'Final')
+            ->where('property_summaries.0.occupied_units', 14)
+            ->where('property_summaries.0.occupancy_rate', 70)
+            ->where('property_summaries.0.rent_received', 28_000_000)
+            ->where('property_summaries.0.arrears', 1_200_000)
+            ->where('property_summaries.1.report_state', 'missing')
+            ->where('property_summaries.2.report_state', 'missing')
+        );
+
+    $report->reopenAsDraft($admin);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard', ['period_month' => 12, 'period_year' => 2026]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('property_summaries.0.report_state', 'draft')
+            ->where('property_summaries.0.status_label', 'Masih Draft')
+            ->where('property_summaries.0.occupied_units', null)
+            ->where('property_summaries.0.occupancy_rate', null)
+            ->where('property_summaries.0.rent_received', null)
+            ->where('property_summaries.0.arrears', null)
         );
 });

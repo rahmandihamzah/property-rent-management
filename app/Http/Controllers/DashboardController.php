@@ -39,13 +39,21 @@ class DashboardController extends Controller
             ->values()
             ->all();
 
-        $totalProperties = Property::query()->count();
+        $properties = Property::query()
+            ->orderBy('id')
+            ->get(['id', 'name', 'total_units']);
+        $propertiesById = $properties->keyBy('id');
 
-        $finalReports = MonthlyReport::query()
+        $periodReportsByProperty = MonthlyReport::query()
             ->forPeriod($selectedMonth, $selectedYear)
-            ->finalized()
-            ->with('property:id,total_units')
-            ->get();
+            ->get()
+            ->keyBy('property_id');
+
+        $totalProperties = $properties->count();
+
+        $finalReports = $periodReportsByProperty->filter(
+            fn (MonthlyReport $report): bool => $report->isFinal()
+        );
 
         $finalPropertiesCount = $finalReports->count();
         $hasFinalReports = $finalPropertiesCount > 0;
@@ -54,18 +62,55 @@ class DashboardController extends Controller
         $totalArrears = $hasFinalReports ? (int) $finalReports->sum('arrears') : null;
         $finalOccupiedUnits = $hasFinalReports ? (int) $finalReports->sum('occupied_units') : 0;
         $finalTotalUnits = $hasFinalReports
-            ? (int) $finalReports->sum(fn (MonthlyReport $report): int => $report->property->total_units)
+            ? (int) $finalReports->sum(fn (MonthlyReport $report): int => (int) ($propertiesById->get($report->property_id)?->total_units ?? 0))
             : 0;
         $occupancyRate = ($hasFinalReports && $finalTotalUnits > 0)
             ? round(($finalOccupiedUnits / $finalTotalUnits) * 100, 1)
             : null;
 
         $totalDraftCount = MonthlyReport::query()->draft()->count();
-        $selectedPeriodDraftCount = MonthlyReport::query()
-            ->forPeriod($selectedMonth, $selectedYear)
-            ->draft()
-            ->count();
+        $selectedPeriodDraftCount = $periodReportsByProperty->filter(
+            fn (MonthlyReport $report): bool => $report->isDraft()
+        )->count();
         $otherPeriodsDraftCount = $totalDraftCount - $selectedPeriodDraftCount;
+
+        $propertySummaries = $properties
+            ->map(function (Property $property) use ($periodReportsByProperty): array {
+                /** @var MonthlyReport|null $report */
+                $report = $periodReportsByProperty->get($property->id);
+
+                if ($report !== null && $report->isFinal()) {
+                    return [
+                        'property_id' => $property->id,
+                        'property_name' => $property->name,
+                        'total_units' => $property->total_units,
+                        'report_id' => $report->id,
+                        'report_state' => 'final',
+                        'status_label' => 'Final',
+                        'occupied_units' => $report->occupied_units,
+                        'occupancy_rate' => $property->total_units > 0
+                            ? round(($report->occupied_units / $property->total_units) * 100, 1)
+                            : null,
+                        'rent_received' => $report->rent_received,
+                        'arrears' => $report->arrears,
+                    ];
+                }
+
+                return [
+                    'property_id' => $property->id,
+                    'property_name' => $property->name,
+                    'total_units' => $property->total_units,
+                    'report_id' => $report?->id,
+                    'report_state' => $report !== null ? 'draft' : 'missing',
+                    'status_label' => $report !== null ? 'Masih Draft' : 'Belum Dilaporkan',
+                    'occupied_units' => null,
+                    'occupancy_rate' => null,
+                    'rent_received' => null,
+                    'arrears' => null,
+                ];
+            })
+            ->values()
+            ->all();
 
         return Inertia::render('dashboard', [
             'period' => [
@@ -88,6 +133,7 @@ class DashboardController extends Controller
                 'selected_period_count' => $selectedPeriodDraftCount,
                 'other_periods_count' => $otherPeriodsDraftCount,
             ],
+            'property_summaries' => $propertySummaries,
         ]);
     }
 
