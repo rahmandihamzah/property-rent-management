@@ -14,14 +14,4 @@ enum ReportStatus: string
             self::Final => 'Final',
         };
     }
-
-    public function isDraft(): bool
-    {
-        return $this === self::Draft;
-    }
-
-    public function isFinal(): bool
-    {
-        return $this === self::Final;
-    }
 }

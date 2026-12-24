@@ -25,7 +25,14 @@ class MonthlyReportFactory extends Factory
             'property_id' => Property::factory(),
             'period_month' => fake()->numberBetween(1, 12),
             'period_year' => (int) now()->format('Y'),
-            'occupied_units' => fake()->numberBetween(1, 16),
+            'occupied_units' => function (array $attributes): int {
+                $property = $attributes['property_id'] ?? null;
+                $totalUnits = $property instanceof Property
+                    ? $property->total_units
+                    : (is_int($property) ? Property::query()->find($property)?->total_units : null);
+
+                return fake()->numberBetween(0, is_int($totalUnits) ? $totalUnits : 16);
+            },
             'rent_received' => fake()->numberBetween(10, 50) * 1_000_000,
             'arrears' => fake()->numberBetween(0, 5) * 500_000,
             'notes' => fake()->optional()->sentence(),

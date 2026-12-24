@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('monthly_reports', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('property_id')->constrained('properties')->restrictOnDelete();
+            $table->foreignId('property_id')->constrained()->restrictOnDelete();
             $table->unsignedTinyInteger('period_month');
             $table->unsignedSmallInteger('period_year');
             $table->unsignedInteger('occupied_units');
