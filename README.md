@@ -16,10 +16,10 @@ Aplikasi web internal **Teduh Properti** untuk mencatat, mengunci, dan memantau 
 
 ## Tech Stack
 
-- **Backend:** Laravel 13, PHP 8.4, Laravel Fortify, SQLite/MySQL (default SQLite untuk lokal)
+- **Backend:** Laravel 13, PHP 8.3+, Laravel Fortify, SQLite/MySQL (default SQLite untuk lokal)
 - **Frontend:** Inertia.js v3, React 19, TypeScript, Tailwind CSS v4, Radix UI, Lucide React, Sonner
 - **Routing & Build:** Laravel Wayfinder, Vite+ (`vp`)
-- **Testing & Quality:** Pest 4, Laravel Pint, TypeScript (`tsc --noEmit`), Vite+ Check (`vp check`)
+- **Testing & Quality:** Pest 5, Laravel Pint, TypeScript (`tsc --noEmit`), Vite+ Check (`vp check`)
 
 ## Setup Lokal
 

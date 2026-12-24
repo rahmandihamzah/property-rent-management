@@ -13,6 +13,15 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::create(2026, 12, 24, 14, 0, 0));
 });
 
+function findReportByPeriod(int $propertyId, int $month, int $year): MonthlyReport
+{
+    return MonthlyReport::query()
+        ->where('property_id', $propertyId)
+        ->where('period_month', $month)
+        ->where('period_year', $year)
+        ->firstOrFail();
+}
+
 test('property admin completes full lifecycle from login through draft CRUD, finalize, dashboard, reopen, edit, and delete', function () {
     $this->seed([StaffSeeder::class, PropertySeeder::class]);
 
@@ -55,17 +64,19 @@ test('property admin completes full lifecycle from login through draft CRUD, fin
             ->where('property_summaries.2.status_label', 'Belum Dilaporkan')
         );
 
-    $this->post(route('reports.store'), [
+    $this->get(route('reports.create'))->assertOk();
+
+    $griyaDecPayload = [
         'property_id' => $griyaBintaro->id,
         'period_month' => 12,
         'period_year' => 2026,
-        'occupied_units' => 18,
-        'rent_received' => 32_500_000,
-        'arrears' => 2_000_000,
+        'occupied_units' => 17,
+        'rent_received' => 30_000_000,
+        'arrears' => 1_500_000,
         'notes' => 'Catatan awal Griya Bintaro.',
-    ])->assertRedirect(route('reports.index'));
+    ];
 
-    $this->post(route('reports.store'), [
+    $apartemenDecPayload = [
         'property_id' => $apartemenBsd->id,
         'period_month' => 12,
         'period_year' => 2026,
@@ -73,9 +84,9 @@ test('property admin completes full lifecycle from login through draft CRUD, fin
         'rent_received' => 40_000_000,
         'arrears' => 4_500_000,
         'notes' => 'Catatan awal Apartemen BSD.',
-    ])->assertRedirect(route('reports.index'));
+    ];
 
-    $this->post(route('reports.store'), [
+    $kosDecPayload = [
         'property_id' => $kosMargonda->id,
         'period_month' => 12,
         'period_year' => 2026,
@@ -83,9 +94,9 @@ test('property admin completes full lifecycle from login through draft CRUD, fin
         'rent_received' => 46_500_000,
         'arrears' => 3_000_000,
         'notes' => 'Menunggu konfirmasi penjaga.',
-    ])->assertRedirect(route('reports.index'));
+    ];
 
-    $this->post(route('reports.store'), [
+    $griyaNovPayload = [
         'property_id' => $griyaBintaro->id,
         'period_month' => 11,
         'period_year' => 2026,
@@ -93,25 +104,27 @@ test('property admin completes full lifecycle from login through draft CRUD, fin
         'rent_received' => 30_600_000,
         'arrears' => 1_800_000,
         'notes' => 'Laporan bulan sebelumnya.',
-    ])->assertRedirect(route('reports.index'));
+    ];
 
-    $griyaDec = MonthlyReport::query()
-        ->where('property_id', $griyaBintaro->id)
-        ->where('period_month', 12)
-        ->where('period_year', 2026)
-        ->firstOrFail();
+    foreach ([$griyaDecPayload, $apartemenDecPayload, $kosDecPayload, $griyaNovPayload] as $payload) {
+        $this->post(route('reports.store'), $payload)
+            ->assertRedirect(route('reports.index'));
 
-    $apartemenDec = MonthlyReport::query()
-        ->where('property_id', $apartemenBsd->id)
-        ->where('period_month', 12)
-        ->where('period_year', 2026)
-        ->firstOrFail();
+        $this->assertDatabaseHas('monthly_reports', [
+            ...$payload,
+            'status' => ReportStatus::Draft->value,
+            'finalized_at' => null,
+            'created_by' => $admin->id,
+        ]);
+    }
 
-    $kosDec = MonthlyReport::query()
-        ->where('property_id', $kosMargonda->id)
-        ->where('period_month', 12)
-        ->where('period_year', 2026)
-        ->firstOrFail();
+    $griyaDec = findReportByPeriod($griyaBintaro->id, 12, 2026);
+    $apartemenDec = findReportByPeriod($apartemenBsd->id, 12, 2026);
+    $kosDec = findReportByPeriod($kosMargonda->id, 12, 2026);
+
+    $this->get(route('reports.index'))->assertOk();
+    $this->get(route('reports.show', $griyaDec))->assertOk();
+    $this->get(route('reports.edit', $griyaDec))->assertOk();
 
     $this->get(route('dashboard', ['period_month' => 12, 'period_year' => 2026]))
         ->assertOk()
@@ -131,30 +144,41 @@ test('property admin completes full lifecycle from login through draft CRUD, fin
             ->where('property_summaries.2.status_label', 'Masih Draft')
         );
 
-    $this->put(route('reports.update', $griyaDec), [
-        'property_id' => $griyaBintaro->id,
-        'period_month' => 12,
-        'period_year' => 2026,
+    $updatedGriyaDecPayload = [
+        ...$griyaDecPayload,
         'occupied_units' => 18,
         'rent_received' => 32_500_000,
         'arrears' => 2_000_000,
         'notes' => 'Catatan diperbarui sebelum finalisasi.',
-    ])->assertRedirect(route('reports.show', $griyaDec));
+    ];
 
-    expect($griyaDec->fresh()?->notes)->toBe('Catatan diperbarui sebelum finalisasi.');
+    $this->put(route('reports.update', $griyaDec), $updatedGriyaDecPayload)
+        ->assertRedirect(route('reports.show', $griyaDec));
+
+    $this->assertDatabaseHas('monthly_reports', [
+        'id' => $griyaDec->id,
+        ...$updatedGriyaDecPayload,
+        'status' => ReportStatus::Draft->value,
+        'updated_by' => $admin->id,
+    ]);
 
     $this->post(route('reports.finalize', $griyaDec))->assertRedirect();
     $this->post(route('reports.finalize', $apartemenDec))->assertRedirect();
 
-    expect($griyaDec->fresh()?->status)->toBe(ReportStatus::Final)
-        ->and($griyaDec->fresh()?->finalized_at)->not->toBeNull()
-        ->and($apartemenDec->fresh()?->status)->toBe(ReportStatus::Final)
-        ->and($apartemenDec->fresh()?->finalized_at)->not->toBeNull();
+    $finalizedGriya = $griyaDec->fresh();
+    expect($finalizedGriya)->not->toBeNull()
+        ->and($finalizedGriya?->status)->toBe(ReportStatus::Final)
+        ->and($finalizedGriya?->finalized_at?->toIso8601String())->toBe('2026-12-24T14:00:00+00:00');
+
+    $finalizedApartemen = $apartemenDec->fresh();
+    expect($finalizedApartemen)->not->toBeNull()
+        ->and($finalizedApartemen?->status)->toBe(ReportStatus::Final)
+        ->and($finalizedApartemen?->finalized_at?->toIso8601String())->toBe('2026-12-24T14:00:00+00:00');
+
+    $this->get(route('reports.edit', $griyaDec))->assertForbidden();
 
     $this->put(route('reports.update', $griyaDec), [
-        'property_id' => $griyaBintaro->id,
-        'period_month' => 12,
-        'period_year' => 2026,
+        ...$updatedGriyaDecPayload,
         'occupied_units' => 19,
         'rent_received' => 35_000_000,
         'arrears' => 0,
@@ -162,6 +186,12 @@ test('property admin completes full lifecycle from login through draft CRUD, fin
     ])->assertForbidden();
 
     $this->delete(route('reports.destroy', $griyaDec))->assertForbidden();
+
+    $this->assertDatabaseHas('monthly_reports', [
+        'id' => $griyaDec->id,
+        ...$updatedGriyaDecPayload,
+        'status' => ReportStatus::Final->value,
+    ]);
 
     $this->get(route('dashboard', ['period_month' => 12, 'period_year' => 2026]))
         ->assertOk()
@@ -199,8 +229,10 @@ test('property admin completes full lifecycle from login through draft CRUD, fin
 
     $this->post(route('reports.reopen', $apartemenDec))->assertRedirect();
 
-    expect($apartemenDec->fresh()?->status)->toBe(ReportStatus::Draft)
-        ->and($apartemenDec->fresh()?->finalized_at)->toBeNull();
+    $reopenedApartemen = $apartemenDec->fresh();
+    expect($reopenedApartemen)->not->toBeNull()
+        ->and($reopenedApartemen?->status)->toBe(ReportStatus::Draft)
+        ->and($reopenedApartemen?->finalized_at)->toBeNull();
 
     $this->get(route('dashboard', ['period_month' => 12, 'period_year' => 2026]))
         ->assertOk()
@@ -214,24 +246,34 @@ test('property admin completes full lifecycle from login through draft CRUD, fin
             ->where('drafts.other_periods_count', 1)
         );
 
-    $this->put(route('reports.update', $apartemenDec), [
-        'property_id' => $apartemenBsd->id,
-        'period_month' => 12,
-        'period_year' => 2026,
+    $updatedApartemenPayload = [
+        ...$apartemenDecPayload,
         'occupied_units' => 15,
         'rent_received' => 42_000_000,
         'arrears' => 2_500_000,
         'notes' => 'Koreksi setelah dibuka kembali.',
-    ])->assertRedirect(route('reports.show', $apartemenDec));
+    ];
+
+    $this->put(route('reports.update', $apartemenDec), $updatedApartemenPayload)
+        ->assertRedirect(route('reports.show', $apartemenDec));
+
+    $this->assertDatabaseHas('monthly_reports', [
+        'id' => $apartemenDec->id,
+        ...$updatedApartemenPayload,
+        'status' => ReportStatus::Draft->value,
+    ]);
 
     $this->delete(route('reports.destroy', $apartemenDec))
         ->assertRedirect(route('reports.index'));
 
     $this->assertModelMissing($apartemenDec);
     $this->assertModelExists($kosDec);
+
+    $this->post(route('logout'))->assertRedirect(route('home'));
+    $this->assertGuest();
 });
 
-test('operations manager has read-only access and receives 403 on all report mutation endpoints', function () {
+test('operations manager has read-only access and receives 403 on all report mutation endpoints without modifying data', function () {
     $this->seed([StaffSeeder::class, PropertySeeder::class]);
 
     $griyaBintaro = Property::query()->where('name', 'Griya Bintaro')->firstOrFail();
@@ -245,6 +287,10 @@ test('operations manager has read-only access and receives 403 on all report mut
         ->create([
             'period_month' => 12,
             'period_year' => 2026,
+            'occupied_units' => 16,
+            'rent_received' => 28_000_000,
+            'arrears' => 1_000_000,
+            'notes' => 'Catatan awal admin.',
         ]);
 
     $finalReport = MonthlyReport::factory()
@@ -328,6 +374,19 @@ test('operations manager has read-only access and receives 403 on all report mut
     $this->post(route('reports.finalize', $draftReport))->assertForbidden();
     $this->post(route('reports.reopen', $finalReport))->assertForbidden();
 
-    expect($draftReport->fresh()?->status)->toBe(ReportStatus::Draft)
-        ->and($finalReport->fresh()?->status)->toBe(ReportStatus::Final);
+    expect(MonthlyReport::query()->count())->toBe(2);
+
+    $this->assertDatabaseHas('monthly_reports', [
+        'id' => $draftReport->id,
+        'occupied_units' => 16,
+        'rent_received' => 28_000_000,
+        'arrears' => 1_000_000,
+        'notes' => 'Catatan awal admin.',
+        'status' => ReportStatus::Draft->value,
+    ]);
+
+    $this->assertDatabaseHas('monthly_reports', [
+        'id' => $finalReport->id,
+        'status' => ReportStatus::Final->value,
+    ]);
 });
