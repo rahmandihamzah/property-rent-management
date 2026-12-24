@@ -1,3 +1,4 @@
+import type { InertiaLinkProps } from '@inertiajs/react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { FileText, LayoutGrid, LogOut, Settings } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -20,13 +21,14 @@ import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { cn } from '@/lib/utils';
 import { dashboard, logout } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
+import { index as reportsIndex } from '@/routes/reports';
 import type { Auth } from '@/types';
 
 type SidebarItemProps = {
     label: string;
     icon: LucideIcon;
     isActive: boolean;
-    href: ReturnType<typeof dashboard>;
+    href: NonNullable<InertiaLinkProps['href']>;
     onNavigate: () => void;
 };
 
@@ -74,7 +76,7 @@ function SidebarNavItem({
 
 export function AppSidebar() {
     const { auth } = usePage<{ auth: Auth }>().props;
-    const { isCurrentUrl } = useCurrentUrl();
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const getInitials = useInitials();
     const cleanup = useMobileNavigation();
 
@@ -114,17 +116,13 @@ export function AppSidebar() {
                                 onNavigate={cleanup}
                             />
 
-                            <SidebarMenuItem>
-                                <SidebarMenuButton
-                                    disabled
-                                    tooltip="Laporan Bulanan (Segera hadir)"
-                                    title="Segera hadir"
-                                    className="h-10 cursor-not-allowed gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground opacity-60 hover:bg-transparent hover:text-muted-foreground"
-                                >
-                                    <FileText className="size-[18px] shrink-0 text-[var(--subtle-foreground)]" />
-                                    <span>Laporan Bulanan</span>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
+                            <SidebarNavItem
+                                label="Laporan Bulanan"
+                                icon={FileText}
+                                isActive={isCurrentOrParentUrl(reportsIndex())}
+                                href={reportsIndex()}
+                                onNavigate={cleanup}
+                            />
                         </SidebarMenu>
                     </SidebarGroupContent>
                 </SidebarGroup>
