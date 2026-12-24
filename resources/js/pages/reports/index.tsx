@@ -556,7 +556,8 @@ export default function ReportsIndex({
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3.5">
                         <p className="text-xs text-[var(--subtle-foreground)]">
                             Menampilkan {reports.data.length} dari{' '}
-                            {reports.total} Laporan Bulanan
+                            {reports.total} Laporan Bulanan · Tidak ada fitur
+                            ekspor Excel/PDF pada Fase Awal
                         </p>
 
                         <div className="flex items-center gap-1">
@@ -628,7 +629,7 @@ export default function ReportsIndex({
                 </section>
 
                 {/* Locking Rule Info Banner */}
-                <div className="flex items-start gap-2.5 rounded-xl border border-[var(--primary-border)] bg-[var(--primary-tint)]/50 px-4 py-3 text-xs leading-[18px] text-muted-foreground">
+                <div className="flex items-start gap-2.5 rounded-xl border border-border bg-card px-4 py-3 text-xs leading-[18px] text-muted-foreground">
                     <Lock
                         className="mt-0.5 size-4 shrink-0 text-[var(--primary-light)]"
                         aria-hidden="true"

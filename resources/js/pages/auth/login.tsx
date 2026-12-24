@@ -27,7 +27,7 @@ const HIGHLIGHTS = [
     },
     {
         value: '≤ 2 Jam/Bln',
-        label: 'Target Pelaporan',
+        label: 'Target Rekap',
         sub: 'Turun dari ±16 jam manual',
     },
     {

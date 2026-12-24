@@ -28,13 +28,13 @@ const APPEARANCE_OPTIONS: {
     {
         value: 'dark',
         label: 'Mode Gelap',
-        description: '',
+        description: 'Default Orbit — nyaman untuk ruang kerja redup',
         icon: Moon,
     },
     {
         value: 'light',
         label: 'Mode Terang',
-        description: '',
+        description: 'Permukaan terang kontras tinggi',
         icon: Sun,
     },
     {
@@ -63,7 +63,7 @@ export default function Profile({ passwordRules }: Props) {
                         Pengaturan Profil &amp; Password
                     </h1>
                     <p className="text-[13px] leading-4 text-muted-foreground">
-                        Kelola profil akun Staf, perbarui password, dan
+                        Kelola informasi akun Staf Anda, perbarui password, dan
                         pilih preferensi tampilan aplikasi.
                     </p>
                 </div>
@@ -82,7 +82,8 @@ export default function Profile({ passwordRules }: Props) {
                                         Informasi Profil
                                     </h2>
                                     <p className="text-xs leading-[15px] text-[var(--subtle-foreground)]">
-                                        Nama dan alamat email akun Staf
+                                        Nama dan alamat email akun Staf resmi
+                                        Anda
                                     </p>
                                 </div>
                             </div>
@@ -102,12 +103,27 @@ export default function Profile({ passwordRules }: Props) {
                                                 <span className="text-[15px] leading-[18px] font-semibold text-foreground">
                                                     {auth.user.name}
                                                 </span>
-                                                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--primary-tint)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary-light)]">
+                                                <span
+                                                    className={cn(
+                                                        'inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                                                        auth.user
+                                                            .is_property_admin
+                                                            ? 'bg-[var(--primary-tint)] text-[var(--primary-light)]'
+                                                            : 'bg-[var(--accent-cyan-tint)] text-[var(--accent-cyan-light)]',
+                                                    )}
+                                                >
                                                     <span
                                                         aria-hidden="true"
-                                                        className="size-1.5 rounded-full bg-[var(--primary-light)]"
+                                                        className={cn(
+                                                            'size-1.5 rounded-full',
+                                                            auth.user
+                                                                .is_property_admin
+                                                                ? 'bg-[var(--primary-light)]'
+                                                                : 'bg-[var(--accent-cyan)]',
+                                                        )}
                                                     />
-                                                    {auth.user.role_label}
+                                                    {auth.user.role_label}{' '}
+                                                    (Read-only)
                                                 </span>
                                             </div>
                                         </div>
@@ -188,7 +204,7 @@ export default function Profile({ passwordRules }: Props) {
                                     </h2>
                                     <p className="text-xs leading-[15px] text-[var(--subtle-foreground)]">
                                         Gunakan minimal 8 karakter untuk
-                                        keamanan akun
+                                        keamanan akun internal
                                     </p>
                                 </div>
                             </div>
@@ -286,7 +302,11 @@ export default function Profile({ passwordRules }: Props) {
                                             </div>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center justify-end gap-3">
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <span className="text-xs text-[var(--subtle-foreground)]">
+                                                2FA &amp; reset email
+                                                dinonaktifkan pada Fase Awal
+                                            </span>
                                             <Button
                                                 type="submit"
                                                 disabled={processing}
@@ -311,7 +331,8 @@ export default function Profile({ passwordRules }: Props) {
                                     Tampilan Aplikasi
                                 </h2>
                                 <p className="text-xs leading-[15px] text-muted-foreground">
-                                    Pilih mode warna antarmuka.
+                                    Pilih mode warna antarmuka sesuai preferensi
+                                    Anda.
                                 </p>
                             </div>
 

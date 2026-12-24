@@ -462,10 +462,11 @@ export function ReportForm({
                                 htmlFor="occupied_units"
                                 className="text-xs font-medium text-muted-foreground"
                             >
-                                Unit Terisi (maks. {maxUnitsLabel}){' '}
+                                Unit Terisi{' '}
                                 <span className="text-[var(--danger-fg)]">
                                     *
-                                </span>
+                                </span>{' '}
+                                (Maks. {maxUnitsLabel})
                             </Label>
                             <Input
                                 id="occupied_units"

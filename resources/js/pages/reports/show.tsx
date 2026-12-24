@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import {
     AlertCircle,
     ArrowLeft,
@@ -15,7 +15,7 @@ import {
     Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DeleteReportDialog } from '@/components/reports/delete-report-dialog';
 import { FinalizeReportDialog } from '@/components/reports/finalize-report-dialog';
 import { ReopenReportDialog } from '@/components/reports/reopen-report-dialog';
@@ -44,6 +44,25 @@ export default function ReportsShow({ report }: ReportsShowProps) {
     const [reopenDialogOpen, setReopenDialogOpen] = useState(false);
 
     const periodLabel = formatPeriod(report.period_month, report.period_year);
+    const shortPeriodLabel = formatPeriod(
+        report.period_month,
+        report.period_year,
+        true,
+    );
+
+    useEffect(() => {
+        setLayoutProps({
+            breadcrumbs: [
+                {
+                    title: 'Laporan Bulanan',
+                    href: reportsIndex(),
+                },
+                {
+                    title: `${report.property.name} — ${shortPeriodLabel}`,
+                },
+            ],
+        });
+    }, [report.property.name, shortPeriodLabel]);
     const totalBill = report.rent_received + report.arrears;
     const vacantUnits = Math.max(
         0,
@@ -218,7 +237,7 @@ export default function ReportsShow({ report }: ReportsShowProps) {
                         iconClassName="bg-[var(--success-tint)] text-[var(--success-fg)]"
                         label="Sewa Diterima"
                         value={formatIdr(report.rent_received)}
-                        sub="Pembayaran diterima periode ini"
+                        sub="Pembayaran masuk periode ini"
                     />
                     <KpiCard
                         icon={AlertCircle}
@@ -267,7 +286,7 @@ export default function ReportsShow({ report }: ReportsShowProps) {
 
                         <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-[var(--surface-2)] p-4">
                             <span className="text-[11px] font-semibold tracking-wide text-[var(--subtle-foreground)] uppercase">
-                                Catatan Tambahan
+                                Catatan dari Penjaga Properti
                             </span>
                             <p className="text-[13px] leading-5 whitespace-pre-wrap text-secondary-foreground">
                                 {report.notes && report.notes.trim() !== ''
