@@ -28,13 +28,13 @@ const APPEARANCE_OPTIONS: {
     {
         value: 'dark',
         label: 'Mode Gelap',
-        description: 'Default Orbit — nyaman untuk ruang kerja redup',
+        description: '',
         icon: Moon,
     },
     {
         value: 'light',
         label: 'Mode Terang',
-        description: 'Permukaan terang kontras tinggi',
+        description: '',
         icon: Sun,
     },
     {
@@ -63,7 +63,7 @@ export default function Profile({ passwordRules }: Props) {
                         Pengaturan Profil &amp; Password
                     </h1>
                     <p className="text-[13px] leading-4 text-muted-foreground">
-                        Kelola informasi akun Staf Anda, perbarui password, dan
+                        Kelola profil akun Staf, perbarui password, dan
                         pilih preferensi tampilan aplikasi.
                     </p>
                 </div>
@@ -82,8 +82,7 @@ export default function Profile({ passwordRules }: Props) {
                                         Informasi Profil
                                     </h2>
                                     <p className="text-xs leading-[15px] text-[var(--subtle-foreground)]">
-                                        Nama dan alamat email akun Staf resmi
-                                        Anda
+                                        Nama dan alamat email akun Staf
                                     </p>
                                 </div>
                             </div>
@@ -108,8 +107,7 @@ export default function Profile({ passwordRules }: Props) {
                                                         aria-hidden="true"
                                                         className="size-1.5 rounded-full bg-[var(--primary-light)]"
                                                     />
-                                                    {auth.user.role_label}{' '}
-                                                    (Read-only)
+                                                    {auth.user.role_label}
                                                 </span>
                                             </div>
                                         </div>
@@ -190,7 +188,7 @@ export default function Profile({ passwordRules }: Props) {
                                     </h2>
                                     <p className="text-xs leading-[15px] text-[var(--subtle-foreground)]">
                                         Gunakan minimal 8 karakter untuk
-                                        keamanan akun internal
+                                        keamanan akun
                                     </p>
                                 </div>
                             </div>
@@ -288,11 +286,7 @@ export default function Profile({ passwordRules }: Props) {
                                             </div>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center justify-between gap-3">
-                                            <span className="text-[11px] leading-[13px] text-[var(--subtle-foreground)]">
-                                                2FA &amp; reset email
-                                                dinonaktifkan pada Fase Awal
-                                            </span>
+                                        <div className="flex flex-wrap items-center justify-end gap-3">
                                             <Button
                                                 type="submit"
                                                 disabled={processing}
@@ -317,8 +311,7 @@ export default function Profile({ passwordRules }: Props) {
                                     Tampilan Aplikasi
                                 </h2>
                                 <p className="text-xs leading-[15px] text-muted-foreground">
-                                    Pilih mode warna antarmuka sesuai preferensi
-                                    Anda.
+                                    Pilih mode warna antarmuka.
                                 </p>
                             </div>
 

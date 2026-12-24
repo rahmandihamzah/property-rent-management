@@ -46,7 +46,7 @@ export default function AppLogo({
                 </span>
                 {showSubtitle && !isLarge && (
                     <span className="truncate text-[11px] leading-[13px] text-[var(--subtle-foreground)]">
-                        Pelaporan Sewa
+                        Property Rent Management
                     </span>
                 )}
             </div>
