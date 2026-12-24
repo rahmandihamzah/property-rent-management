@@ -41,12 +41,16 @@ export function formatIdr(amount: number): string {
     return `Rp ${idrNumberFormatter.format(Math.trunc(amount))}`;
 }
 
+export function formatPercent(value: number): string {
+    return `${percentFormatter.format(value)}%`;
+}
+
 export function formatOccupancy(occupied: number, total: number): string {
     if (total <= 0) {
         return '—';
     }
 
-    return `${percentFormatter.format((occupied / total) * 100)}%`;
+    return formatPercent((occupied / total) * 100);
 }
 
 export function calculateOccupancyPercent(

@@ -21,13 +21,12 @@ class DashboardController extends Controller
         $currentMonth = (int) now()->format('n');
         $currentYear = (int) now()->format('Y');
 
-        [$defaultMonth, $defaultYear, $isFallbackPeriod] = $this->resolveDefaultPeriod($currentMonth, $currentYear);
-
-        $selectedMonth = $queryMonth ?? $defaultMonth;
-        $selectedYear = $queryYear ?? $defaultYear;
-
-        if ($queryMonth !== null || $queryYear !== null) {
+        if ($queryMonth !== null && $queryYear !== null) {
+            $selectedMonth = $queryMonth;
+            $selectedYear = $queryYear;
             $isFallbackPeriod = false;
+        } else {
+            [$selectedMonth, $selectedYear, $isFallbackPeriod] = $this->resolveDefaultPeriod($currentMonth, $currentYear);
         }
 
         $availableYears = MonthlyReport::query()

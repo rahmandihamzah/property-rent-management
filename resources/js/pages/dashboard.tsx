@@ -9,6 +9,8 @@ import {
     Plus,
     Wallet,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -19,13 +21,16 @@ import {
 } from '@/components/ui/select';
 import {
     formatIdr,
-    formatOccupancy,
+    formatPercent,
     formatPeriod,
     MONTH_OPTIONS,
 } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
-import { create as reportsCreate, index as reportsIndex } from '@/routes/reports';
+import {
+    create as reportsCreate,
+    index as reportsIndex,
+} from '@/routes/reports';
 import type {
     Auth,
     DashboardDraftSummary,
@@ -39,6 +44,74 @@ type DashboardProps = {
     metrics: DashboardMetrics;
     drafts: DashboardDraftSummary;
 };
+
+type KpiCardProps = {
+    testId: string;
+    icon: LucideIcon;
+    iconClassName: string;
+    pillLabel: string;
+    pillClassName: string;
+    label: string;
+    value: string;
+    isMutedValue?: boolean;
+    subtitle: ReactNode;
+};
+
+function KpiCard({
+    testId,
+    icon: Icon,
+    iconClassName,
+    pillLabel,
+    pillClassName,
+    label,
+    value,
+    isMutedValue = false,
+    subtitle,
+}: KpiCardProps) {
+    return (
+        <article
+            data-test={testId}
+            className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-5"
+        >
+            <div className="flex items-center justify-between gap-2">
+                <div
+                    className={cn(
+                        'flex size-9 items-center justify-center rounded-lg',
+                        iconClassName,
+                    )}
+                >
+                    <Icon className="size-[18px]" aria-hidden="true" />
+                </div>
+                <span
+                    className={cn(
+                        'inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                        pillClassName,
+                    )}
+                >
+                    {pillLabel}
+                </span>
+            </div>
+            <div className="flex flex-col gap-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                    {label}
+                </p>
+                <p
+                    className={cn(
+                        'text-2xl leading-[29px] font-bold tracking-tight tabular-nums',
+                        isMutedValue
+                            ? 'text-[var(--subtle-foreground)]'
+                            : 'text-foreground',
+                    )}
+                >
+                    {value}
+                </p>
+                <p className="text-xs leading-4 text-[var(--subtle-foreground)]">
+                    {subtitle}
+                </p>
+            </div>
+        </article>
+    );
+}
 
 export default function Dashboard({
     period,
@@ -92,6 +165,13 @@ export default function Dashboard({
                 label: 'Nihil',
                 className: 'bg-[var(--success-tint)] text-[var(--success-fg)]',
             };
+
+    const draftSubtitlePrefix =
+        drafts.total_count === 0
+            ? 'Tidak ada laporan Draft'
+            : drafts.other_periods_count > 0
+              ? `${drafts.selected_period_count} di ${shortPeriodLabel} · ${drafts.other_periods_count} di periode lain`
+              : `${drafts.selected_period_count} di ${shortPeriodLabel}`;
 
     const footerDescription =
         drafts.total_count > 0
@@ -196,232 +276,107 @@ export default function Dashboard({
                     aria-label="Kartu Metrik Utama"
                     className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
                 >
-                    {/* Total Sewa Diterima */}
-                    <article
-                        data-test="kpi-rent-received"
-                        className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-5"
-                    >
-                        <div className="flex items-center justify-between gap-2">
-                            <div
-                                className={cn(
-                                    'flex size-9 items-center justify-center rounded-lg',
-                                    hasFinalReports
-                                        ? 'bg-[var(--primary-tint)] text-[var(--primary-light)]'
-                                        : 'bg-[var(--surface-3)] text-[var(--subtle-foreground)]',
-                                )}
-                            >
-                                <Wallet
-                                    className="size-[18px]"
-                                    aria-hidden="true"
-                                />
-                            </div>
-                            <span
-                                className={cn(
-                                    'inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                                    hasFinalReports
-                                        ? 'bg-[var(--success-tint)] text-[var(--success-fg)]'
-                                        : 'bg-[var(--surface-3)] text-muted-foreground',
-                                )}
-                            >
-                                {hasFinalReports ? 'Final' : 'Menunggu Final'}
-                            </span>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                            <p className="text-xs font-medium text-muted-foreground">
-                                Total Sewa Diterima
-                            </p>
-                            <p
-                                className={cn(
-                                    'text-2xl leading-[29px] font-bold tracking-tight tabular-nums',
-                                    metrics.total_rent_received !== null
-                                        ? 'text-foreground'
-                                        : 'text-[var(--subtle-foreground)]',
-                                )}
-                            >
-                                {metrics.total_rent_received !== null
-                                    ? formatIdr(metrics.total_rent_received)
-                                    : '—'}
-                            </p>
-                            <p className="text-xs leading-4 text-[var(--subtle-foreground)]">
-                                {finalCountLabel}
-                            </p>
-                        </div>
-                    </article>
+                    <KpiCard
+                        testId="kpi-rent-received"
+                        icon={Wallet}
+                        iconClassName={
+                            hasFinalReports
+                                ? 'bg-[var(--primary-tint)] text-[var(--primary-light)]'
+                                : 'bg-[var(--surface-3)] text-[var(--subtle-foreground)]'
+                        }
+                        pillLabel={hasFinalReports ? 'Final' : 'Menunggu Final'}
+                        pillClassName={
+                            hasFinalReports
+                                ? 'bg-[var(--success-tint)] text-[var(--success-fg)]'
+                                : 'bg-[var(--surface-3)] text-muted-foreground'
+                        }
+                        label="Total Sewa Diterima"
+                        value={
+                            metrics.total_rent_received !== null
+                                ? formatIdr(metrics.total_rent_received)
+                                : '—'
+                        }
+                        isMutedValue={metrics.total_rent_received === null}
+                        subtitle={finalCountLabel}
+                    />
 
-                    {/* Total Tunggakan */}
-                    <article
-                        data-test="kpi-arrears"
-                        className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-5"
-                    >
-                        <div className="flex items-center justify-between gap-2">
-                            <div
-                                className={cn(
-                                    'flex size-9 items-center justify-center rounded-lg',
-                                    hasFinalReports
-                                        ? 'bg-[var(--danger-tint)] text-[var(--danger-fg)]'
-                                        : 'bg-[var(--surface-3)] text-[var(--subtle-foreground)]',
-                                )}
-                            >
-                                <AlertCircle
-                                    className="size-[18px]"
-                                    aria-hidden="true"
-                                />
-                            </div>
-                            <span
-                                className={cn(
-                                    'inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                                    arrearsPill.className,
-                                )}
-                            >
-                                {arrearsPill.label}
-                            </span>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                            <p className="text-xs font-medium text-muted-foreground">
-                                Total Tunggakan
-                            </p>
-                            <p
-                                className={cn(
-                                    'text-2xl leading-[29px] font-bold tracking-tight tabular-nums',
-                                    metrics.total_arrears !== null
-                                        ? 'text-foreground'
-                                        : 'text-[var(--subtle-foreground)]',
-                                )}
-                            >
-                                {metrics.total_arrears !== null
-                                    ? formatIdr(metrics.total_arrears)
-                                    : '—'}
-                            </p>
-                            <p className="text-xs leading-4 text-[var(--subtle-foreground)]">
-                                {hasFinalReports
-                                    ? `Tagihan belum dibayar · ${periodLabel}`
-                                    : finalCountLabel}
-                            </p>
-                        </div>
-                    </article>
+                    <KpiCard
+                        testId="kpi-arrears"
+                        icon={AlertCircle}
+                        iconClassName={
+                            hasFinalReports
+                                ? 'bg-[var(--danger-tint)] text-[var(--danger-fg)]'
+                                : 'bg-[var(--surface-3)] text-[var(--subtle-foreground)]'
+                        }
+                        pillLabel={arrearsPill.label}
+                        pillClassName={arrearsPill.className}
+                        label="Total Tunggakan"
+                        value={
+                            metrics.total_arrears !== null
+                                ? formatIdr(metrics.total_arrears)
+                                : '—'
+                        }
+                        isMutedValue={metrics.total_arrears === null}
+                        subtitle={
+                            hasFinalReports
+                                ? `Tagihan belum dibayar · ${periodLabel}`
+                                : finalCountLabel
+                        }
+                    />
 
-                    {/* Tingkat Hunian Semua Properti */}
-                    <article
-                        data-test="kpi-occupancy"
-                        className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-5"
-                    >
-                        <div className="flex items-center justify-between gap-2">
-                            <div
-                                className={cn(
-                                    'flex size-9 items-center justify-center rounded-lg',
-                                    hasFinalReports
-                                        ? 'bg-[var(--accent-cyan-tint)] text-[var(--accent-cyan-light)]'
-                                        : 'bg-[var(--surface-3)] text-[var(--subtle-foreground)]',
-                                )}
-                            >
-                                <PieChart
-                                    className="size-[18px]"
-                                    aria-hidden="true"
-                                />
-                            </div>
-                            <span
-                                className={cn(
-                                    'inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                                    hasFinalReports
-                                        ? 'bg-[var(--accent-cyan-tint)] text-[var(--accent-cyan-light)]'
-                                        : 'bg-[var(--surface-3)] text-muted-foreground',
-                                )}
-                            >
-                                {hasFinalReports
-                                    ? 'Berbobot'
-                                    : 'Menunggu Final'}
-                            </span>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                            <p className="text-xs font-medium text-muted-foreground">
-                                Tingkat Hunian Semua Properti
-                            </p>
-                            <p
-                                className={cn(
-                                    'text-2xl leading-[29px] font-bold tracking-tight tabular-nums',
-                                    metrics.occupancy_rate !== null
-                                        ? 'text-foreground'
-                                        : 'text-[var(--subtle-foreground)]',
-                                )}
-                            >
-                                {metrics.occupancy_rate !== null
-                                    ? formatOccupancy(
-                                          metrics.final_occupied_units,
-                                          metrics.final_total_units,
-                                      )
-                                    : '—'}
-                            </p>
-                            <p className="text-xs leading-4 text-[var(--subtle-foreground)]">
-                                {hasFinalReports
-                                    ? `${finalCountLabel} (${metrics.final_occupied_units}/${metrics.final_total_units} Unit)`
-                                    : finalCountLabel}
-                            </p>
-                        </div>
-                    </article>
+                    <KpiCard
+                        testId="kpi-occupancy"
+                        icon={PieChart}
+                        iconClassName={
+                            hasFinalReports
+                                ? 'bg-[var(--accent-cyan-tint)] text-[var(--accent-cyan-light)]'
+                                : 'bg-[var(--surface-3)] text-[var(--subtle-foreground)]'
+                        }
+                        pillLabel={
+                            hasFinalReports ? 'Berbobot' : 'Menunggu Final'
+                        }
+                        pillClassName={
+                            hasFinalReports
+                                ? 'bg-[var(--accent-cyan-tint)] text-[var(--accent-cyan-light)]'
+                                : 'bg-[var(--surface-3)] text-muted-foreground'
+                        }
+                        label="Tingkat Hunian Semua Properti"
+                        value={
+                            metrics.occupancy_rate !== null
+                                ? formatPercent(metrics.occupancy_rate)
+                                : '—'
+                        }
+                        isMutedValue={metrics.occupancy_rate === null}
+                        subtitle={
+                            hasFinalReports
+                                ? `${finalCountLabel} (${metrics.final_occupied_units}/${metrics.final_total_units} Unit)`
+                                : finalCountLabel
+                        }
+                    />
 
-                    {/* Jumlah Laporan Draft */}
-                    <article
-                        data-test="kpi-drafts"
-                        className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-5"
-                    >
-                        <div className="flex items-center justify-between gap-2">
-                            <div className="flex size-9 items-center justify-center rounded-lg bg-[var(--warning-tint)] text-[var(--warning-fg)]">
-                                <FileClock
-                                    className="size-[18px]"
-                                    aria-hidden="true"
-                                />
-                            </div>
-                            <span className="inline-flex items-center rounded-full bg-[var(--warning-tint)] px-2.5 py-1 text-[11px] font-semibold text-[var(--warning-fg)]">
-                                Lintas Periode
-                            </span>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                            <p className="text-xs font-medium text-muted-foreground">
-                                Jumlah Laporan Draft
-                            </p>
-                            <p className="text-2xl leading-[29px] font-bold tracking-tight text-foreground tabular-nums">
-                                {drafts.total_count}
-                            </p>
-                            <p className="text-xs leading-4 text-[var(--subtle-foreground)]">
-                                {drafts.total_count > 0 ? (
-                                    <>
-                                        <span>
-                                            {drafts.selected_period_count} di{' '}
-                                            {shortPeriodLabel} ·{' '}
-                                            {drafts.other_periods_count > 0
-                                                ? `${drafts.other_periods_count} di periode lain`
-                                                : 'Lintas semua periode'}
-                                            {' · '}
-                                        </span>
-                                        <Link
-                                            href={reportsIndex.url({
-                                                query: { status: 'draft' },
-                                            })}
-                                            data-test="view-drafts-link"
-                                            className="font-medium text-[var(--primary-light)] hover:underline"
-                                        >
-                                            Lihat Draft →
-                                        </Link>
-                                    </>
-                                ) : (
-                                    <>
-                                        <span>
-                                            Semua laporan sudah Final ·{' '}
-                                        </span>
-                                        <Link
-                                            href={reportsIndex.url({
-                                                query: { status: 'draft' },
-                                            })}
-                                            data-test="view-drafts-link"
-                                            className="font-medium text-[var(--primary-light)] hover:underline"
-                                        >
-                                            Lihat Draft →
-                                        </Link>
-                                    </>
-                                )}
-                            </p>
-                        </div>
-                    </article>
+                    <KpiCard
+                        testId="kpi-drafts"
+                        icon={FileClock}
+                        iconClassName="bg-[var(--warning-tint)] text-[var(--warning-fg)]"
+                        pillLabel="Lintas Periode"
+                        pillClassName="bg-[var(--warning-tint)] text-[var(--warning-fg)]"
+                        label="Jumlah Laporan Draft"
+                        value={String(drafts.total_count)}
+                        subtitle={
+                            <>
+                                <span>{draftSubtitlePrefix} · </span>
+                                <Link
+                                    href={reportsIndex.url({
+                                        query: { status: 'draft' },
+                                    })}
+                                    data-test="view-drafts-link"
+                                    className="font-medium text-[var(--primary-light)] hover:underline"
+                                >
+                                    Lihat Draft →
+                                </Link>
+                            </>
+                        }
+                    />
                 </section>
 
                 {/* Zero-Final Info Banner */}

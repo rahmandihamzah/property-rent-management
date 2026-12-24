@@ -144,6 +144,26 @@ test('explicit period query parameters filter the dashboard and invalid values a
             ->where('period.year', 2026)
             ->where('metrics.total_rent_received', 32_500_000)
         );
+
+    $this->actingAs($admin)
+        ->get(route('dashboard', ['period_month' => 13, 'period_year' => 2025]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->where('period.month', 12)
+            ->where('period.year', 2026)
+            ->where('metrics.total_rent_received', 32_500_000)
+        );
+
+    $this->actingAs($admin)
+        ->get(route('dashboard', ['period_year' => 2025]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->where('period.month', 12)
+            ->where('period.year', 2026)
+            ->where('metrics.total_rent_received', 32_500_000)
+        );
 });
 
 test('dashboard aggregates only final reports and computes weighted occupancy for partial finalization', function () {
