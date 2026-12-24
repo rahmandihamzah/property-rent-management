@@ -469,10 +469,7 @@ export default function ReportsIndex({
                                                 <ReportStatusBadge
                                                     status={report.status}
                                                     label={report.status_label}
-                                                    showLockIcon={
-                                                        report.status ===
-                                                        'final'
-                                                    }
+                                                    showLockIcon
                                                 />
                                             </td>
                                             <td className="px-5 py-3.5 whitespace-nowrap">
@@ -645,12 +642,26 @@ export default function ReportsIndex({
                         <strong className="font-semibold text-[var(--success-fg)]">
                             Final
                         </strong>{' '}
-                        terkunci dari perubahan maupun penghapusan langsung.
-                        Klik “Buka Kembali” untuk mengembalikan ke status{' '}
-                        <strong className="font-semibold text-[var(--warning-fg)]">
-                            Draft
-                        </strong>{' '}
-                        terlebih dahulu.
+                        terkunci dari perubahan maupun penghapusan langsung.{' '}
+                        {auth.user.is_property_admin ? (
+                            <>
+                                Klik “Buka Kembali” untuk mengembalikan ke
+                                status{' '}
+                                <strong className="font-semibold text-[var(--warning-fg)]">
+                                    Draft
+                                </strong>{' '}
+                                terlebih dahulu.
+                            </>
+                        ) : (
+                            <>
+                                Admin Properti harus mengembalikan laporan ke
+                                status{' '}
+                                <strong className="font-semibold text-[var(--warning-fg)]">
+                                    Draft
+                                </strong>{' '}
+                                terlebih dahulu untuk melakukan koreksi.
+                            </>
+                        )}
                     </p>
                 </div>
             </div>

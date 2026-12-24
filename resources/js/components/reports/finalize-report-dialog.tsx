@@ -60,8 +60,16 @@ export function FinalizeReportDialog({
         );
     };
 
+    const handleOpenChange = (nextOpen: boolean) => {
+        if (isSubmitting) {
+            return;
+        }
+
+        onOpenChange(nextOpen);
+    };
+
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="gap-4 rounded-2xl border-border bg-card p-6 sm:max-w-[440px]">
                 <div className="flex flex-col gap-3">
                     <div className="flex size-11 items-center justify-center rounded-xl bg-[var(--success-tint)] text-[var(--success-fg)]">
@@ -104,7 +112,7 @@ export function FinalizeReportDialog({
                         disabled={isSubmitting}
                         onClick={handleConfirm}
                         data-test="confirm-finalize-report-button"
-                        className="h-9 rounded-lg bg-[var(--success)] px-4 text-[13px] font-semibold text-white hover:bg-[var(--success)]/90 dark:text-[#052e16]"
+                        className="h-9 rounded-lg bg-[#047857] px-4 text-[13px] font-semibold text-white hover:bg-[#065f46] dark:bg-[var(--success)] dark:text-[#052e16] dark:hover:bg-[var(--success)]/90"
                     >
                         {isSubmitting ? 'Memfinalisasi...' : 'Ya, Finalisasi'}
                     </Button>

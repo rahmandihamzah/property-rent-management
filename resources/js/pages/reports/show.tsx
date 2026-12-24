@@ -114,7 +114,7 @@ export default function ReportsShow({ report }: ReportsShowProps) {
                                 type="button"
                                 onClick={() => setFinalizeDialogOpen(true)}
                                 data-test="show-finalize-report-button"
-                                className="h-9 gap-1.5 rounded-lg bg-[var(--success)] px-4 text-[13px] font-semibold text-white hover:bg-[var(--success)]/90 dark:text-[#052e16]"
+                                className="h-9 gap-1.5 rounded-lg bg-[#047857] px-4 text-[13px] font-semibold text-white hover:bg-[#065f46] dark:bg-[var(--success)] dark:text-[#052e16] dark:hover:bg-[var(--success)]/90"
                             >
                                 <CheckCircle2
                                     className="size-4"
@@ -218,7 +218,7 @@ export default function ReportsShow({ report }: ReportsShowProps) {
                         iconClassName="bg-[var(--success-tint)] text-[var(--success-fg)]"
                         label="Sewa Diterima"
                         value={formatIdr(report.rent_received)}
-                        sub="Pembayaran masuk periode ini"
+                        sub="Pembayaran diterima periode ini"
                     />
                     <KpiCard
                         icon={AlertCircle}

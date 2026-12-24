@@ -39,7 +39,7 @@ test('property admin can finalize a draft report and stamps finalized_at and upd
         ->and($fresh?->status)->toBe(ReportStatus::Final)
         ->and($fresh?->created_by)->toBe($creator->id)
         ->and($fresh?->updated_by)->toBe($actor->id)
-        ->and($fresh?->finalized_at?->toIso8601String())->toBe(now()->toIso8601String());
+        ->and($fresh?->finalized_at?->toIso8601String())->toBe('2026-12-24T14:00:00+00:00');
 });
 
 test('property admin can reopen a final report to draft and clears finalized_at', function () {
@@ -108,16 +108,20 @@ test('final report locks edit and delete until reopened to draft', function () {
     $this->actingAs($admin)->put(route('reports.update', $report), $payload)->assertForbidden();
     $this->actingAs($admin)->delete(route('reports.destroy', $report))->assertForbidden();
 
-    expect($report->fresh()?->occupied_units)->toBe(18)
-        ->and($report->fresh()?->rent_received)->toBe(32_500_000);
+    $lockedFresh = $report->fresh();
+
+    expect($lockedFresh?->occupied_units)->toBe(18)
+        ->and($lockedFresh?->rent_received)->toBe(32_500_000);
 
     $this->actingAs($admin)->post(route('reports.reopen', $report))->assertRedirect();
 
     $this->actingAs($admin)->put(route('reports.update', $report), $payload)->assertRedirect(route('reports.show', $report));
 
-    expect($report->fresh()?->occupied_units)->toBe(19)
-        ->and($report->fresh()?->rent_received)->toBe(34_000_000)
-        ->and($report->fresh()?->status)->toBe(ReportStatus::Draft);
+    $updatedFresh = $report->fresh();
+
+    expect($updatedFresh?->occupied_units)->toBe(19)
+        ->and($updatedFresh?->rent_received)->toBe(34_000_000)
+        ->and($updatedFresh?->status)->toBe(ReportStatus::Draft);
 
     $this->actingAs($admin)->delete(route('reports.destroy', $report))->assertRedirect(route('reports.index'));
     $this->assertDatabaseMissing('monthly_reports', ['id' => $report->id]);
@@ -133,10 +137,16 @@ test('invalid lifecycle transitions return 403 and preserve existing state', fun
     $this->actingAs($admin)->post(route('reports.finalize', $final))->assertForbidden();
     $this->actingAs($admin)->post(route('reports.reopen', $draft))->assertForbidden();
 
-    expect($final->fresh()?->status)->toBe(ReportStatus::Final)
-        ->and($final->fresh()?->finalized_at?->toIso8601String())->toBe($originalFinalizedAt->toIso8601String())
-        ->and($draft->fresh()?->status)->toBe(ReportStatus::Draft)
-        ->and($draft->fresh()?->finalized_at)->toBeNull();
+    $finalFresh = $final->fresh();
+    $draftFresh = $draft->fresh();
+
+    expect($finalFresh?->status)->toBe(ReportStatus::Final)
+        ->and($finalFresh?->finalized_at?->toIso8601String())->toBe($originalFinalizedAt->toIso8601String())
+        ->and($finalFresh?->updated_by)->toBe($final->updated_by);
+
+    expect($draftFresh?->status)->toBe(ReportStatus::Draft)
+        ->and($draftFresh?->finalized_at)->toBeNull()
+        ->and($draftFresh?->updated_by)->toBe($draft->updated_by);
 });
 
 test('operations manager receives 403 on finalize and reopen for both statuses', function () {
@@ -149,8 +159,16 @@ test('operations manager receives 403 on finalize and reopen for both statuses',
     $this->actingAs($manager)->post(route('reports.reopen', $draft))->assertForbidden();
     $this->actingAs($manager)->post(route('reports.reopen', $final))->assertForbidden();
 
-    expect($draft->fresh()?->status)->toBe(ReportStatus::Draft)
-        ->and($final->fresh()?->status)->toBe(ReportStatus::Final);
+    $draftFresh = $draft->fresh();
+    $finalFresh = $final->fresh();
+
+    expect($draftFresh?->status)->toBe(ReportStatus::Draft)
+        ->and($draftFresh?->finalized_at)->toBeNull()
+        ->and($draftFresh?->updated_by)->toBe($draft->updated_by);
+
+    expect($finalFresh?->status)->toBe(ReportStatus::Final)
+        ->and($finalFresh?->finalized_at?->toIso8601String())->toBe($final->finalized_at?->toIso8601String())
+        ->and($finalFresh?->updated_by)->toBe($final->updated_by);
 });
 
 test('index and show expose accurate can_finalize and can_reopen flags per role and status', function () {

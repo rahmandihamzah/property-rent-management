@@ -58,8 +58,16 @@ export function ReopenReportDialog({
         );
     };
 
+    const handleOpenChange = (nextOpen: boolean) => {
+        if (isSubmitting) {
+            return;
+        }
+
+        onOpenChange(nextOpen);
+    };
+
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="gap-4 rounded-2xl border-border bg-card p-6 sm:max-w-[440px]">
                 <div className="flex flex-col gap-3">
                     <div className="flex size-11 items-center justify-center rounded-xl bg-[var(--warning-tint)] text-[var(--warning-fg)]">

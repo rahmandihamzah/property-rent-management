@@ -10,6 +10,7 @@ use App\Models\Property;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -238,12 +239,14 @@ class MonthlyReportController extends Controller
      */
     public function finalize(Request $request, MonthlyReport $monthlyReport): RedirectResponse
     {
-        Gate::authorize('finalize', $monthlyReport);
-
         /** @var User $user */
         $user = $request->user();
 
-        $monthlyReport->markAsFinal($user);
+        DB::transaction(function () use ($monthlyReport, $user): void {
+            $lockedReport = MonthlyReport::query()->lockForUpdate()->findOrFail($monthlyReport->id);
+            Gate::authorize('finalize', $lockedReport);
+            $lockedReport->markAsFinal($user);
+        });
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -258,12 +261,14 @@ class MonthlyReportController extends Controller
      */
     public function reopen(Request $request, MonthlyReport $monthlyReport): RedirectResponse
     {
-        Gate::authorize('reopen', $monthlyReport);
-
         /** @var User $user */
         $user = $request->user();
 
-        $monthlyReport->reopenAsDraft($user);
+        DB::transaction(function () use ($monthlyReport, $user): void {
+            $lockedReport = MonthlyReport::query()->lockForUpdate()->findOrFail($monthlyReport->id);
+            Gate::authorize('reopen', $lockedReport);
+            $lockedReport->reopenAsDraft($user);
+        });
 
         Inertia::flash('toast', [
             'type' => 'success',
