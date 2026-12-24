@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MonthlyReportController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -10,7 +11,7 @@ Route::get('/', fn (Request $request) => $request->user()
 )->name('home');
 
 Route::middleware(['auth'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::resource('reports', MonthlyReportController::class)
         ->parameters(['reports' => 'monthlyReport']);
     Route::post('reports/{monthlyReport}/finalize', [MonthlyReportController::class, 'finalize'])

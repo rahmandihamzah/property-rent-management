@@ -4,6 +4,7 @@ import { Fragment } from 'react';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useInitials } from '@/hooks/use-initials';
+import { cn } from '@/lib/utils';
 import { edit as editProfile } from '@/routes/profile';
 import type { Auth, BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
@@ -65,10 +66,22 @@ export function AppSidebarHeader({
             </div>
 
             <div className="flex shrink-0 items-center gap-3">
-                <span className="hidden items-center gap-1.5 rounded-full bg-[var(--primary-tint)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary-light)] sm:inline-flex">
+                <span
+                    className={cn(
+                        'hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex',
+                        auth.user.is_property_admin
+                            ? 'bg-[var(--primary-tint)] text-[var(--primary-light)]'
+                            : 'bg-[var(--accent-cyan-tint)] text-[var(--accent-cyan-light)]',
+                    )}
+                >
                     <span
                         aria-hidden="true"
-                        className="size-1.5 rounded-full bg-[var(--primary-light)]"
+                        className={cn(
+                            'size-1.5 rounded-full',
+                            auth.user.is_property_admin
+                                ? 'bg-[var(--primary-light)]'
+                                : 'bg-[var(--accent-cyan)]',
+                        )}
                     />
                     {auth.user.role_label}
                 </span>
