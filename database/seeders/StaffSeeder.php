@@ -31,7 +31,7 @@ class StaffSeeder extends Seeder
         ];
 
         foreach ($staffMembers as $staff) {
-            User::query()->updateOrCreate(
+            User::query()->firstOrCreate(
                 ['email' => $staff['email']],
                 $staff,
             );

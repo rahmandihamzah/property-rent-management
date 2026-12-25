@@ -57,5 +57,5 @@ _Avoid_: User, karyawan, akun, tamu
 _Avoid_: Operator, inputter, penjaga properti
 
 **Manajer Operasional**:
-**Staf** yang memantau ringkasan performa seluruh **Properti** dan melihat **Laporan Bulanan** secara *read-only*.
+**Staf** yang memantau ringkasan performa seluruh **Properti** dan melihat **Laporan Bulanan** secara _read-only_.
 _Avoid_: Viewer, supervisor, pemilik properti
