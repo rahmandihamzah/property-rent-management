@@ -63,7 +63,7 @@ class DashboardController extends Controller
         $totalArrears = $hasFinalReports ? (int) $finalReports->sum('arrears') : null;
         $finalOccupiedUnits = $hasFinalReports ? (int) $finalReports->sum('occupied_units') : 0;
         $finalTotalUnits = $hasFinalReports
-            ? (int) $finalReports->sum(fn (MonthlyReport $report): int => (int) ($propertiesById->get($report->property_id)?->total_units ?? 0))
+            ? (int) $finalReports->sum(fn (MonthlyReport $report): int => (int) ($propertiesById->get($report->property_id)->total_units ?? 0))
             : 0;
         $occupancyRate = $hasFinalReports
             ? $this->calculateOccupancyRate($finalOccupiedUnits, $finalTotalUnits)
